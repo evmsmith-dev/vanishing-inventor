@@ -24,6 +24,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Check the code for mistakes
+        run: npm run lint
       - name: Check the puzzle rules
         run: npm run test:unit
       - run: npx playwright install --with-deps chromium
@@ -32,7 +34,7 @@ jobs:
       - name: Gather the game files
         run: |
           mkdir _site
-          cp -r index.html puzzles.js sw.js manifest.webmanifest icon-192.png icon-512.png fonts _site/
+          cp -r index.html style.css js sw.js manifest.webmanifest icon-192.png icon-512.png fonts _site/
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:

@@ -1,11 +1,19 @@
 // Opens the real game and solves it from start to finish.
 import { test, expect } from '@playwright/test';
 
-const state = page => page.evaluate(() => window.lab.state());
-const look = async (page, az, el = 0.2) => { await page.evaluate(([a, e]) => window.lab.look(a, e), [az, el]); await page.waitForTimeout(120); };
-const lineUp = async page => { const { secret } = await state(page); await look(page, secret.az, secret.el); };
+const state = (page) => page.evaluate(() => window.lab.state());
+const look = async (page, az, el = 0.2) => {
+  await page.evaluate(([a, e]) => window.lab.look(a, e), [az, el]);
+  await page.waitForTimeout(120);
+};
+const lineUp = async (page) => {
+  const { secret } = await state(page);
+  await look(page, secret.az, secret.el);
+};
 const lock = (page, n) => expect(page.locator('#step')).toHaveText(`Lock ${n} of 5`, { timeout: 12_000 });
-const enter = async (page, keys) => { for (const k of keys) await page.click(`#keys button[data-k="${k}"]`); };
+const enter = async (page, keys) => {
+  for (const k of keys) await page.click(`#keys button[data-k="${k}"]`);
+};
 const tapObject = async (page, kind, i, az) => {
   await look(page, az);
   const [x, y] = await page.evaluate(([k, n]) => window.lab[k](n), [kind, i]);
@@ -13,7 +21,9 @@ const tapObject = async (page, kind, i, az) => {
 };
 
 test.beforeEach(async ({ page }) => {
-  page.on('pageerror', e => { throw e; });
+  page.on('pageerror', (e) => {
+    throw e;
+  });
   await page.goto('/');
 });
 
@@ -33,7 +43,7 @@ for (const level of ['Explorer', 'Expert']) {
 
     await lock(page, 3);
     await page.click('#lens');
-    for (const i of G.order) await tapObject(page, 'lever', i, G.wires[i].side * Math.PI / 2 + 0.2);
+    for (const i of G.order) await tapObject(page, 'lever', i, (G.wires[i].side * Math.PI) / 2 + 0.2);
 
     await lock(page, 4);
     await page.click('#lens');
@@ -53,7 +63,7 @@ for (const level of ['Explorer', 'Expert']) {
     await page.click('#swipe');
     await lock(page, 1);
     const { G } = await state(page);
-    for (const i of G.tune) await tapObject(page, 'bell', i, i * Math.PI / 2 + 0.4);
+    for (const i of G.tune) await tapObject(page, 'bell', i, (i * Math.PI) / 2 + 0.4);
 
     await lock(page, 2);
     await page.click('#act');
@@ -70,7 +80,7 @@ for (const level of ['Explorer', 'Expert']) {
     }
 
     await lock(page, 4);
-    for (const i of [...G.path].reverse()) await tapObject(page, 'lamp', i, i * Math.PI / 3);
+    for (const i of [...G.path].reverse()) await tapObject(page, 'lamp', i, (i * Math.PI) / 3);
 
     await lock(page, 5);
     await page.click('#act');
@@ -87,7 +97,12 @@ test('hints are free on Explorer', async ({ page }) => {
 });
 
 test('camera mode starts when the phone has a camera and motion', async ({ page }) => {
-  await page.evaluate(() => setInterval(() => dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 40, beta: 75, gamma: 0 })), 30));
+  await page.evaluate(() =>
+    setInterval(
+      () => dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 40, beta: 75, gamma: 0 })),
+      30,
+    ),
+  );
   await page.click('#ar');
   await expect(page.locator('#cam')).toBeVisible();
   await lock(page, 1);
@@ -104,7 +119,10 @@ test('the game still opens with no internet', async ({ page, context }) => {
 
 test('it can be installed, and contacts no other website', async ({ page, request }) => {
   const outside = [];
-  page.on('request', r => { if (new URL(r.url()).protocol.startsWith('http') && new URL(r.url()).hostname !== 'localhost') outside.push(r.url()); });
+  page.on('request', (r) => {
+    if (new URL(r.url()).protocol.startsWith('http') && new URL(r.url()).hostname !== 'localhost')
+      outside.push(r.url());
+  });
   await page.reload();
   const manifest = await (await request.get('/manifest.webmanifest')).json();
   expect(manifest.display).toBe('standalone');
@@ -124,7 +142,7 @@ test('a saved game picks up at the same lock with the same answers', async ({ pa
   await enter(page, before.code);
   await lock(page, 3);
   const first = before.order[0];
-  await tapObject(page, 'lever', first, before.wires[first].side * Math.PI / 2 + 0.2);
+  await tapObject(page, 'lever', first, (before.wires[first].side * Math.PI) / 2 + 0.2);
   await page.close();
 
   const later = await context.newPage();
@@ -147,13 +165,16 @@ test('finishing chapter 1 opens on chapter 2 next time', async ({ page }) => {
   await lineUp(page);
   await lock(page, 2);
   const { G } = await state(page);
-  await page.click('#act'); await enter(page, G.code);
+  await page.click('#act');
+  await enter(page, G.code);
   await lock(page, 3);
-  for (const i of G.order) await tapObject(page, 'lever', i, G.wires[i].side * Math.PI / 2 + 0.2);
+  for (const i of G.order) await tapObject(page, 'lever', i, (G.wires[i].side * Math.PI) / 2 + 0.2);
   await lock(page, 4);
-  await page.click('#act'); await enter(page, G.name);
+  await page.click('#act');
+  await enter(page, G.name);
   await lock(page, 5);
-  await page.click('#act'); await enter(page, [G.odd]);
+  await page.click('#act');
+  await enter(page, [G.odd]);
   await page.click('#menu');
   await page.reload();
   await expect(page.locator('[data-c="1"]')).toHaveText('Chapter 1 ✓');
@@ -165,7 +186,7 @@ test('save and leave returns to the menu, and start over makes a new game', asyn
   await page.click('[data-c="2"]');
   await page.click('#swipe');
   const { G } = await state(page);
-  for (const i of G.tune) await tapObject(page, 'bell', i, i * Math.PI / 2 + 0.4);
+  for (const i of G.tune) await tapObject(page, 'bell', i, (i * Math.PI) / 2 + 0.4);
   await lock(page, 2);
   await page.click('#book');
   await page.click('#leave');
@@ -177,7 +198,7 @@ test('save and leave returns to the menu, and start over makes a new game', asyn
 
 test('a damaged save never stops the game from opening', async ({ page }) => {
   for (const bad of ['{oops', '{"saves":{"1":{"stage":99,"seed":"x"}}}', 'null']) {
-    await page.evaluate(v => localStorage.setItem('vanishing-inventor', v), bad);
+    await page.evaluate((v) => localStorage.setItem('vanishing-inventor', v), bad);
     await page.reload();
     await expect(page.locator('#cont')).toBeHidden();
     await page.click('#swipe');

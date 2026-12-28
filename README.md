@@ -33,8 +33,12 @@ npm start       # play at http://localhost:8080
 
 ## Files
 
-- `index.html`: the page, drawing and controls
-- `puzzles.js`: the puzzle rules
+- `index.html` and `style.css`: the page and its look
+- `js/puzzles.js`: the puzzle rules, with no drawing, so they are easy to test
+- `js/state.js`: everything that changes during a game
+- `js/game.js`: moving from lock to lock
+- `js/chapter1-scenes.js`, `js/chapter2-scenes.js`: what each chapter draws
+- `js/`: smaller files for the camera, sound, hints, saves, controls and menu
 - `tests/`: rule checks and full playthroughs
 - `sw.js`: offline play
 - `manifest.webmanifest` and icons: lets people add the game to their Home Screen
