@@ -27,8 +27,9 @@ export function targetsFour() {
   if (S.stage === 33) return S.G.stars.map((s, id) => ({ id, x: starAt(s)[0], y: starAt(s)[1], r: F * 0.05 }));
   if (S.stage === 34)
     return [
-      { id: 'left', x: x - F * 0.17, y, r: F * 0.18 },
-      { id: 'right', x: x + F * 0.17, y, r: F * 0.18 },
+      { id: 'left', x: x - F * 0.1, y: y + F * 0.045, r: F * 0.12 },
+      { id: 'right', x: x + F * 0.1, y: y + F * 0.045, r: F * 0.12 },
+      { id: 'reset', x, y: y + F * 0.136, r: F * 0.06 },
     ];
   if (S.stage === 35)
     return S.G.pipes.map((_, id) => ({ id, x: at(id, PIPES, PIPE)[0], y: at(id, PIPES, PIPE)[1], r: F * 0.073 }));
@@ -245,11 +246,21 @@ function drawWheel() {
     word(String.fromCharCode(65 + i), x + sx * F * 0.279, y + sy * F * 0.279, F * 0.04, DARK);
     word(String.fromCharCode(65 + ((i - s + 26) % 26)), x + sx * F * 0.216, y + sy * F * 0.216, F * 0.033, '#fffaf0');
   }
-  word('Message', x, y - F * 0.085, F * 0.03, '#75495a');
-  word([...S.G.coded].join(' '), x, y - F * 0.025, F * 0.056, '#c23a6b');
+  word('Message', x, y - F * 0.115, F * 0.03, '#75495a');
+  word([...S.G.coded].join(' '), x, y - F * 0.055, F * 0.056, '#c23a6b');
+  word(s, x, y + F * 0.04, F * 0.058, DARK);
+  word(s === 1 ? 'step' : 'steps', x, y + F * 0.08, F * 0.022, '#75495a');
+  g.beginPath();
+  g.roundRect(x - F * 0.075, y + F * 0.111, F * 0.15, F * 0.05, F * 0.025);
+  g.fillStyle = '#d3ecd5';
+  g.fill();
+  g.strokeStyle = '#58a889';
+  g.lineWidth = 2;
+  g.stroke();
+  word('Reset', x, y + F * 0.138, F * 0.031, DARK);
   for (const d of [-1, 1]) {
-    const ax = x + d * F * 0.075,
-      ay = y + F * 0.085,
+    const ax = x + d * F * 0.1,
+      ay = y + F * 0.045,
       r = F * 0.03,
       from = d > 0 ? -2.6 : -0.54,
       to = d > 0 ? 0.6 : -3.74;

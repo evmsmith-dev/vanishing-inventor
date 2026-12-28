@@ -45,7 +45,7 @@ export function stageFour(n) {
   if (n === 34) {
     page(`Your star picture:<br>${picture(g.animal, true)}${S.easy ? `<br>You joined <b>${g.shift} stars</b>.` : ''}`);
     page(
-      '“My messages are in secret letters. Turn the <b>small ring</b> clockwise, <b>one step for every star</b> in your picture. Then find each message letter on the <b>big ring</b>, and read the letter under it on the small ring.”',
+      '“My messages are in secret letters. Start with <b>A under A</b>. Turn the <b>small ring</b> clockwise, <b>one step for every star</b> in your picture. Then find each message letter on the <b>big ring</b>, and read the letter under it on the small ring.”',
     );
     act('Say the word');
     say('A letter wheel, and a secret message. Tap the arrows to turn the small ring.', 9000);
@@ -124,7 +124,7 @@ export function tapFour(x, y) {
     }
   }
   if (S.stage === 34) {
-    g.flips = (g.flips + (hit === 'right' ? 1 : 25)) % 26;
+    g.flips = hit === 'reset' ? 0 : (g.flips + (hit === 'right' ? 1 : 25)) % 26;
     tone(hit === 'right' ? 560 : 480, 0, 0.08, 0.06);
   }
   if (S.stage === 35) {
@@ -173,7 +173,7 @@ export function hintFour(k) {
     );
   if (S.stage === 34)
     return pick(
-      `Count the stars in your picture, then tap the right arrow that many times.`,
+      `Count the stars in your picture. Tap Reset, then tap the right arrow that many times.`,
       `Your picture has ${g.shift} stars. When the small ring is right, its A sits under the big ${String.fromCharCode(65 + g.shift)}.`,
       `The first letter is ${g.word[0]}, and the word is a kind of flower.`,
     );

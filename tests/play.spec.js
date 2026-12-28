@@ -375,6 +375,10 @@ for (const level of ['Explorer', 'Expert']) {
 
     await lock(page, 4);
     await page.waitForTimeout(500);
+    for (const wrong of ['right', 'right', 'left', 'left', 'left']) await touch(page, wrong);
+    expect((await state(page)).G.flips).toBe(25);
+    await touch(page, 'reset');
+    expect((await state(page)).G.flips).toBe(0);
     for (let k = 0; k < G.shift; k++) await touch(page, 'right');
     expect((await state(page)).G.flips).toBe(G.shift);
     await page.click('#act');
