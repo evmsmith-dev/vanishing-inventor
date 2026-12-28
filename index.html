@@ -56,6 +56,7 @@ svg.sign{width:40px;height:40px;fill:none;stroke:#c23a4f;stroke-width:.17;stroke
   <div id="chap" class="seg" role="group" aria-label="Chapter"><button data-c="1" aria-pressed="true">Chapter 1</button><button data-c="2" aria-pressed="false">Chapter 2</button></div>
   <p id="blurb"></p>
   <div id="who" hidden class="seg" role="group" aria-label="Number of players"><button data-w="solo" aria-pressed="true">Solo</button><button data-w="duo" aria-pressed="false">Two players</button></div>
+  <div id="cont" class="seg" role="group" aria-label="Saved game" hidden><button data-n="1" aria-pressed="true">Continue</button><button data-n="0" aria-pressed="false">Start over</button></div>
   <div id="lvl" class="seg" role="group" aria-label="Level"><button data-l="1" aria-pressed="true">Explorer</button><button data-l="0" aria-pressed="false">Expert</button></div>
   <p class="note" id="whoText">You hold every tool and find every clue yourself.</p>
   <button class="main" id="ar">Play in my room</button>
@@ -74,7 +75,7 @@ svg.sign{width:40px;height:40px;fill:none;stroke:#c23a4f;stroke-width:.17;stroke
   <h2 id="codeTitle"></h2><div id="slots" aria-live="polite"></div><div id="keys"></div>
   <button class="quiet" id="codeX">Look around again</button>
 </section>
-<section class="panel" id="journal" hidden><h2>Her journal</h2><div id="pages"></div><button class="main" id="bookX">Close journal</button></section>
+<section class="panel" id="journal" hidden><h2>Her journal</h2><div id="pages"></div><button class="main" id="bookX">Close journal</button><button class="quiet" id="leave">Save and leave</button></section>
 <section class="panel" id="end" hidden>
   <h2 id="endTitle"></h2><p id="endText"></p>
   <button class="main" id="next" hidden>Continue to Chapter 2</button>
@@ -291,6 +292,30 @@ function refresh(){
 }
 let actL='',actR='k';
 
+// ---- Saved games: one per chapter, kept only on this device ----
+const SAVE='vanishing-inventor',CHAPTERS={1:[1,4,5,6],2:[11,12,13,14,15]};
+let saves={},done={},seed=0,resume=false,savedAt=0;
+function readSaves(){
+  try{const d=JSON.parse(localStorage.getItem(SAVE))||{};
+    for(const c of Object.keys(CHAPTERS)){const v=d.saves?.[c];
+      if(v&&CHAPTERS[c].includes(v.stage===2?1:v.stage)&&[v.seed,v.flips,v.left].every(Number.isInteger)&&v.left>=0&&v.left<=LIMIT&&v.flips>=0&&v.flips<1728)saves[c]={seed:v.seed,stage:v.stage,flips:v.flips,left:v.left,easy:v.easy!==false};
+      if(d.done?.[c]===true)done[c]=true}
+    return{ch:d.ch,easy:d.easy}}catch{return{}}
+}
+function writeSaves(){try{localStorage.setItem(SAVE,JSON.stringify({saves,done,ch,easy}))}catch{}}
+function save(){
+  if(duo||phase!=='play')return;savedAt=performance.now();
+  saves[ch]={seed,stage,flips:G.flips,left:Math.ceil(left),easy};writeSaves();
+}
+function restore(v){                                // replay the finished locks so the journal fills up again
+  for(const n of[2,3,5,6,12,13,14,15])if(n>stage&&n<=v.stage)setStage(n);
+  G.flips=v.flips;left=v.left;
+  if(stage===4){G.wires.forEach(w=>w.on=G.order.indexOf(w.i)<G.flips);if(G.flips>3)advance(5)}
+  if(stage===13)G.ring=dec(G.flips);
+  if(stage===11&&G.flips>=G.tune.length||stage===14&&G.flips>=G.path.length)advance(stage+1);
+  say('Welcome back! You’re on lock '+lockNo(stage)+'. Your clues are in the journal.');
+}
+
 // ---- Game flow ----
 // stage: 1 shards, 2 orrery and safe, 3 lens found, 4 switches, 5 name, 6 portal
 let phase='menu',stage=0,left=LIMIT,hold=0,last=performance.now(),typed='',sayT,hintN=0,warned=false,entry=null;
@@ -320,15 +345,16 @@ function setStage(n){
   refresh();
 }
 function closePanels(){for(const i of['code','journal','lobby'])$(i).hidden=true;entry=null}
-function begin(quiet){
-  if(duo){net.ver=0;net.aligned=net.won=false;R=seeded(net.seed+net.round*7919)}else R=Math.random;
+function begin(){
+  if(duo){net.ver=0;net.aligned=net.won=false;R=seeded(net.seed+net.round*7919)}else{const v=resume&&saves[ch];if(v)level(v.easy);seed=v?v.seed:Math.random()*1e9|0;R=seeded(seed)}
   newGame();phase='play';left=LIMIT;yaw0=null;az=0;el=.25;opened=0;lens=false;warned=false;
   for(const i of['start','end'])$(i).hidden=true;$('hud').hidden=$('tools').hidden=false;setStage(ch===2?11:1);if(duo)share();
+  if(!duo){const v=resume&&saves[ch];resume=false;if(v){restore(v);save();return}save()}
   if(ch===2)return;
   if(together())say(`You are the ${net.role==='k'?'Keeper. You hold the journal':'Seer. You will hold the lens'}. You each see different shards, so tell your partner which signs you find.`,12000);else say(mode==='gyro'?'Hold the phone upright and slowly circle the shards. Find where they become three signs.':'Swipe to circle the shards. Find where they become three signs.',9000);
 }
 function finish(won){
-  phase='end';closePanels();$('hud').hidden=$('tools').hidden=true;say('');
+  phase='end';closePanels();if(!duo){delete saves[ch];if(won)done[ch]=true;writeSaves()}$('hud').hidden=$('tools').hidden=true;say('');
   const nm=G.name[0]+G.name.slice(1).toLowerCase(),two=ch===2;
   $('endTitle').textContent=won?(two?'Time starts again':'She’s home'):two?'The hour is lost':'The portal collapsed';
   $('endText').textContent=won?(two?`The great clock yawns, stretches and starts to tick. You did it${spare()}! And listen, a new friend is knocking politely on the portal.`:`${nm} hops into your room, dusts off some cake crumbs and gives you a big wave. You did it${spare()}!`):`You reached lock ${lockNo(stage)} of 5. The answers have changed, so try again.`;
@@ -337,7 +363,7 @@ function finish(won){
   if(won){[523,659,784,1047].forEach((f,i)=>tone(f,i*.13,.7));buzz([60,60,160])}else tone(110,0,1.2);
 }
 function spend(s){if(easy)return;left=Math.max(0,left-s);if(duo)share(1)}
-function advance(n){setStage(n);if(duo)share(1)}
+function advance(n){setStage(n);if(duo)share(1);else save()}
 function frame(t){
   const dt=Math.min(.1,(t-last)/1000);last=t;updatePose();
   if(phase==='menu'){if(!calm)az+=dt*.12;cyOff=H*.2}
@@ -350,6 +376,7 @@ function frame(t){
       else if(stage===1){if(!together()||mate&&mate.round===net.round&&(mate.aligned||mate.stage>1))hold+=dt;if(hold>3.2)advance(2)}
     }
     if(easy&&(stuck+=dt)>75&&!entry&&$('journal').hidden){stuck=-150;say('Feeling stuck? Hints are free, so tap Hint any time.')}
+    if(t-savedAt>3000)save();
     left=Math.max(0,left-dt);$('time').textContent=clock(left);
     if(!left){$('time').textContent='No rush';if(!warned){warned=true;say('The timer is done, but you’re not! Take as long as you like.')}}
   }
@@ -379,6 +406,7 @@ $('hint').onclick=()=>{
   spend(20);say(m,9000);
 };
 $('book').onclick=()=>{const open=$('journal').hidden;closePanels();$('journal').hidden=!open;say('')};
+$('leave').onclick=()=>{save();closePanels();$('hud').hidden=$('tools').hidden=true;say('');$('menu').onclick()};
 $('bookX').onclick=$('codeX').onclick=closePanels;
 $('lens').onclick=()=>{lens=!lens;$('lens').ariaPressed=lens;tone(lens?880:660,0,.2,.06);if(lens&&stage===4&&!G.seen){G.seen=1;say(can('k')?'Threads appear in the air. Tap a switch to flip it.':'Threads appear in the air. Describe them to your partner, who can flip the switches.')}};
 function strike(i){struck[i]=performance.now();const f=G.pitch[i];tone(f,0,1.1,.16);tone(f*2.76,0,.35,.04)}
@@ -461,12 +489,19 @@ if(store('asked')){$('note').textContent='If you allowed the camera and motion, 
 const sound=()=>{try{ac??=new AudioContext();ac.resume()}catch{}};
 let tries=0;
 const BLURB={1:'A cheerful inventor got stuck between rooms while testing a gadget. She’s fine, she has snacks. Solve five linked puzzles to help her home.',2:'She’s home, hooray! But her gadget hiccuped, and every clock dozed off. Solve five new puzzles to wake them up.'};
-function chapter(n){ch=n;document.body.classList.toggle('two',n===2);for(const b of $('chap').children)b.ariaPressed=String(+b.dataset.c===n);$('blurb').textContent=BLURB[n];store('chap',String(n))}
-function level(e){easy=e!==false;for(const b of $('lvl').children)b.ariaPressed=String((b.dataset.l==='1')===easy);$('hint').textContent=easy?'Hint':'Hint −20s';store('lvl',easy?'1':'0')}
-$('lvl').onclick=e=>{const b=e.target.closest('button');if(b){level(b.dataset.l==='1');whoNote()}};
-$('chap').onclick=e=>{const b=e.target.closest('button');if(b)chapter(+b.dataset.c)};
-$('next').onclick=()=>{chapter(2);$('again').onclick()};
-$('menu').onclick=()=>{net?.room.leave().catch(()=>{});net=mate=null;alone=false;clearTimeout(goneT);goneT=0;phase='menu';stage=0;opened=fuse=near=0;lens=false;R=Math.random;newGame();$('end').hidden=true;$('lobbyX').onclick()};
+function offer(want){                              // show Continue only when this chapter has a saved game
+  const v=!duo&&saves[ch];resume=!!v&&want!==false;$('cont').hidden=!v;
+  if(v){const[a,b]=$('cont').children;a.textContent='Continue lock '+lockNo(v.stage);a.ariaPressed=String(resume);b.ariaPressed=String(!resume);if(resume)level(v.easy)}
+  for(const b of $('chap').children)b.textContent='Chapter '+b.dataset.c+(done[b.dataset.c]?' ✓':'');whoNote();
+}
+$('cont').onclick=e=>{const b=e.target.closest('button');if(b)offer(b.dataset.n==='1')};
+addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+function chapter(n){ch=n;document.body.classList.toggle('two',n===2);for(const b of $('chap').children)b.ariaPressed=String(+b.dataset.c===n);$('blurb').textContent=BLURB[n];writeSaves()}
+function level(e){easy=e!==false;for(const b of $('lvl').children)b.ariaPressed=String((b.dataset.l==='1')===easy);$('hint').textContent=easy?'Hint':'Hint −20s';writeSaves()}
+$('lvl').onclick=e=>{const b=e.target.closest('button');if(b){level(b.dataset.l==='1');whoNote();if(saves[ch]&&saves[ch].easy!==easy)offer(false)}};
+$('chap').onclick=e=>{const b=e.target.closest('button');if(b){chapter(+b.dataset.c);offer()}};
+$('next').onclick=()=>{chapter(2);resume=!!saves[2];$('again').onclick()};
+$('menu').onclick=()=>{if(done[1]&&!done[2]&&ch===1)chapter(2);setTimeout(offer);net?.room.leave().catch(()=>{});net=mate=null;alone=false;clearTimeout(goneT);goneT=0;phase='menu';stage=0;opened=fuse=near=0;lens=false;R=Math.random;newGame();$('end').hidden=true;$('lobbyX').onclick()};
 $('swipe').onclick=()=>{tries++;sound();if(cam){cam=false;video.srcObject?.getTracks().forEach(t=>t.stop());video.hidden=true}mode='drag';go()};
 $('again').onclick=()=>{if(duo){net.round++;net.role=other(net.role);alone=!mate}begin()};
 const go=()=>{if(!duo)return begin();$('start').hidden=true;$('lobby').hidden=false};
@@ -474,7 +509,7 @@ function whoNote(){$('whoText').textContent=(easy?'Free hints and friendlier puz
 function who(w){duo=w==='duo';store('who',w);for(const b of $('who').children)b.ariaPressed=String(b.dataset.w===w);whoNote()}
 $('who').onclick=e=>{const b=e.target.closest('button');if(b)who(b.dataset.w)};
 
-chapter(store('chap')==='2'?2:1);level(store('lvl')!=='0');whoNote();
+{const d=readSaves();ch=d.ch===2||done[1]&&!saves[1]&&d.ch!==1?2:1;easy=d.easy!==false;chapter(ch);level(easy);offer()}
 const roomReady=Promise.resolve().then(()=>null).catch(()=>null);
 const lobbySay=m=>$('lobbyText').textContent=m;
 let connecting=false;

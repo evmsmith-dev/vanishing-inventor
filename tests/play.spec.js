@@ -108,6 +108,81 @@ test('it can be installed, and contacts no other website', async ({ page, reques
   await page.reload();
   const manifest = await (await request.get('/manifest.webmanifest')).json();
   expect(manifest.display).toBe('standalone');
+  expect(manifest.name).toBe('The Vanishing Inventor');
+  expect(manifest.short_name).toBe('The Vanishing Inventor'); // the label under the icon
   for (const icon of manifest.icons) expect((await request.get('/' + icon.src)).ok()).toBe(true);
   expect(outside).toEqual([]);
+});
+
+test('a saved game picks up at the same lock with the same answers', async ({ page, context }) => {
+  await page.click('#lvl >> text=Expert');
+  await page.click('#swipe');
+  await lineUp(page);
+  await lock(page, 2);
+  const before = (await state(page)).G;
+  await page.click('#act');
+  await enter(page, before.code);
+  await lock(page, 3);
+  const first = before.order[0];
+  await tapObject(page, 'lever', first, before.wires[first].side * Math.PI / 2 + 0.2);
+  await page.close();
+
+  const later = await context.newPage();
+  await later.goto('/');
+  await expect(later.locator('#cont')).toContainText('Continue lock 3');
+  await later.click('#swipe');
+  await lock(later, 3);
+  const after = (await state(later)).G;
+  expect(after.order).toEqual(before.order);
+  expect(after.name).toBe(before.name);
+  expect(after.flips).toBe(1);
+  await expect(later.locator('#hint')).toHaveText('Hint −20s');
+  await later.click('#book');
+  await expect(later.locator('#pages')).toContainText('The shards showed these signs');
+  await expect(later.locator('#pages')).toContainText('Longest first');
+});
+
+test('finishing chapter 1 opens on chapter 2 next time', async ({ page }) => {
+  await page.click('#swipe');
+  await lineUp(page);
+  await lock(page, 2);
+  const { G } = await state(page);
+  await page.click('#act'); await enter(page, G.code);
+  await lock(page, 3);
+  for (const i of G.order) await tapObject(page, 'lever', i, G.wires[i].side * Math.PI / 2 + 0.2);
+  await lock(page, 4);
+  await page.click('#act'); await enter(page, G.name);
+  await lock(page, 5);
+  await page.click('#act'); await enter(page, [G.odd]);
+  await page.click('#menu');
+  await page.reload();
+  await expect(page.locator('[data-c="1"]')).toHaveText('Chapter 1 ✓');
+  await expect(page.locator('[data-c="2"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#cont')).toBeHidden();
+});
+
+test('save and leave returns to the menu, and start over makes a new game', async ({ page }) => {
+  await page.click('[data-c="2"]');
+  await page.click('#swipe');
+  const { G } = await state(page);
+  for (const i of G.tune) await tapObject(page, 'bell', i, i * Math.PI / 2 + 0.4);
+  await lock(page, 2);
+  await page.click('#book');
+  await page.click('#leave');
+  await expect(page.locator('#cont')).toContainText('Continue lock 2');
+  await page.click('text=Start over');
+  await page.click('#swipe');
+  await lock(page, 1);
+});
+
+test('a damaged save never stops the game from opening', async ({ page }) => {
+  for (const bad of ['{oops', '{"saves":{"1":{"stage":99,"seed":"x"}}}', 'null']) {
+    await page.evaluate(v => localStorage.setItem('vanishing-inventor', v), bad);
+    await page.reload();
+    await expect(page.locator('#cont')).toBeHidden();
+    await page.click('#swipe');
+    await lock(page, 1);
+    await page.click('#book');
+    await page.click('#leave'); // back at the menu, nothing saves over the next damaged one
+  }
 });

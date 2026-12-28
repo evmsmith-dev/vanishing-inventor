@@ -14,7 +14,7 @@ Clear the floor first and play with a grown-up nearby.
 
 ## Privacy
 
-No accounts, ads, analytics or outside services. The camera picture is only shown on screen. It is never saved or sent. The game remembers the chosen chapter and level until the tab is closed.
+No accounts, ads, analytics or outside services. The camera picture is only shown on screen. It is never saved or sent. Saved games stay on the device, in the browser's own storage.
 
 ## Install it like an app
 
