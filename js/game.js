@@ -1,4 +1,6 @@
 // The flow of a game: starting, moving between locks, finishing.
+import { stageThree, tickThree } from './chapter3.js';
+import { confetti, music } from './effects.js';
 import { S, LIMIT } from './state.js';
 import { scatter, makeAdventure, SIGN, LETTER, WIRE, enc, seeded, dot, rad } from './puzzles.js';
 import { $, svg, calm } from './dom.js';
@@ -52,12 +54,13 @@ export function act(label, r = 'k') {
   S.actR = r;
 }
 export const spare = () => (S.left ? ` with ${clock(S.left)} to spare` : ' in your own good time');
-export const lockNo = (n) => (n > 10 ? n - 10 : [0, 1, 2, 3, 3, 4, 5][n]);
+export const lockNo = (n) => (n > 20 ? n - 20 : n > 10 ? n - 10 : [0, 1, 2, 3, 3, 4, 5][n]);
 export function setStage(n) {
   S.stuck = 0;
   S.stage = n;
   S.hintN = 0;
   S.fuse = S.near = S.hold = 0;
+  S.popT = performance.now();
   $('step').textContent = `Lock ${lockNo(n)} of 5`;
   closePanels();
   if (n === 1) {
@@ -196,6 +199,7 @@ export function setStage(n) {
       'The great clock is fast asleep. You set it. You turned the rings, so you know where things ended up.',
     );
   }
+  if (n > 20) stageThree(n);
   refresh();
 }
 export function closePanels() {
@@ -224,7 +228,7 @@ export function begin() {
   S.warned = false;
   for (const i of ['start', 'end']) $(i).hidden = true;
   $('hud').hidden = $('tools').hidden = false;
-  setStage(S.ch === 2 ? 11 : 1);
+  setStage({ 1: 1, 2: 11, 3: 21 }[S.ch]);
   if (S.duo) share();
   if (!S.duo) {
     const v = S.resume && S.saves[S.ch];
@@ -236,7 +240,7 @@ export function begin() {
     }
     save();
   }
-  if (S.ch === 2) return;
+  if (S.ch > 1) return;
   if (together())
     say(
       `You are the ${S.net.role === 'k' ? 'Keeper. You hold the journal' : 'Seer. You will hold the lens'}. You each see different shards, so tell your partner which signs you find.`,
@@ -250,37 +254,31 @@ export function begin() {
       9000,
     );
 }
-export function finish(won) {
+export function finish() {
   S.phase = 'end';
   closePanels();
   if (!S.duo) {
     delete S.saves[S.ch];
-    if (won) S.done[S.ch] = true;
+    S.done[S.ch] = true;
     writeSaves();
   }
   $('hud').hidden = $('tools').hidden = true;
   say('');
   const nm = S.G.name[0] + S.G.name.slice(1).toLowerCase(),
-    two = S.ch === 2;
-  $('endTitle').textContent = won
-    ? two
-      ? 'Time starts again'
-      : 'She’s home'
-    : two
-      ? 'The hour is lost'
-      : 'The portal collapsed';
-  $('endText').textContent = won
-    ? two
-      ? `The great clock yawns, stretches and starts to tick. You did it${spare()}! And listen, a new friend is knocking politely on the portal.`
-      : `${nm} hops into your room, dusts off some cake crumbs and gives you a big wave. You did it${spare()}!`
-    : `You reached lock ${lockNo(S.stage)} of 5. The answers have changed, so try again.`;
-  $('next').hidden = !won || two;
+    ducks = S.G.ducks.filter((d) => d.found).length;
+  $('endTitle').textContent = { 1: 'She’s home', 2: 'Time starts again', 3: 'The numbers are home' }[S.ch];
+  $('endText').textContent = {
+    1: `${nm} hops into your room, dusts off some cake crumbs and gives you a big wave. You did it${spare()}!`,
+    2: `The great clock yawns, stretches and starts to tick. You did it${spare()}! And listen, someone is knocking politely on the portal.`,
+    3: `Seven, Four and Two ${S.G.took === 'garden' ? 'crossed the garden' : 'floated home by balloon'}, and the clock shows the right time again. You did it${spare()}! ${ducks === 3 ? 'You even found all three secret ducks!' : ducks ? `You found ${ducks} of 3 secret ducks.` : 'Psst: three secret ducks are hiding in this chapter.'}`,
+  }[S.ch];
+  $('next').hidden = S.ch === 3;
+  $('next').textContent = `Continue to Chapter ${S.ch + 1}`;
   $('end').hidden = false;
-  $(won && !two ? 'next' : 'again').focus({ preventScroll: true });
-  if (won) {
-    [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.13, 0.7));
-    buzz([60, 60, 160]);
-  } else tone(110, 0, 1.2);
+  $(S.ch < 3 ? 'next' : 'again').focus({ preventScroll: true });
+  confetti(110);
+  [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.13, 0.7));
+  buzz([60, 60, 160]);
 }
 export function spend(s) {
   if (S.easy) return;
@@ -300,7 +298,9 @@ export function frame(t) {
     if (!calm) S.az += dt * 0.12;
     S.cyOff = S.H * 0.2;
   } else S.cyOff += ((S.entry || S.phase === 'end' ? S.H * 0.22 : 0) - S.cyOff) * 0.15;
+  music(t);
   if (S.phase === 'play') {
+    tickThree(dt);
     if (S.stage === 1 || (S.stage === 5 && (S.lens || S.fuse))) {
       const off = Math.acos(Math.min(1, dot(S.pose.b, S.secret.b))) / rad;
       if (!S.fuse) {
@@ -347,7 +347,7 @@ export function frame(t) {
       }
     }
   }
-  if (S.phase === 'end' && (S.stage === 6 || S.stage === 15)) S.opened = Math.min(1, S.opened + dt * 0.8);
+  if (S.phase === 'end' && [6, 15, 25].includes(S.stage)) S.opened = Math.min(1, S.opened + dt * 0.8);
   draw(t);
   requestAnimationFrame(frame);
 }

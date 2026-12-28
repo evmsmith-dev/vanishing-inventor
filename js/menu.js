@@ -26,6 +26,7 @@ if (store('asked')) {
 export const BLURB = {
   1: 'A cheerful inventor got stuck between rooms while testing a gadget. She’s fine, she has snacks. Solve five linked puzzles to help her home.',
   2: 'She’s home, hooray! But her gadget hiccuped, and every clock dozed off. Solve five new puzzles to wake them up.',
+  3: 'Knock, knock! Three lost numbers, Seven, Four and Two, fell off the great clock. Help them find their way home.',
 };
 export function offer(want) {
   // show Continue only when this chapter has a saved game
@@ -49,6 +50,7 @@ $('cont').onclick = (e) => {
 export function chapter(n) {
   S.ch = n;
   document.body.classList.toggle('two', n === 2);
+  document.body.classList.toggle('three', n === 3);
   for (const b of $('chap').children) b.ariaPressed = String(+b.dataset.c === n);
   $('blurb').textContent = BLURB[n];
   writeSaves();
@@ -75,12 +77,12 @@ $('chap').onclick = (e) => {
   }
 };
 $('next').onclick = () => {
-  chapter(2);
-  S.resume = !!S.saves[2];
+  chapter(S.ch + 1);
+  S.resume = !!S.saves[S.ch];
   $('again').onclick();
 };
 $('menu').onclick = () => {
-  if (S.done[1] && !S.done[2] && S.ch === 1) chapter(2);
+  if (S.done[S.ch] && !S.saves[S.ch] && S.ch < 3 && !S.done[S.ch + 1]) chapter(S.ch + 1);
   setTimeout(offer);
   S.net?.room.leave().catch(() => {});
   S.net = S.mate = null;
@@ -183,3 +185,13 @@ $('ar').onclick = async () => {
   S.mode = 'gyro';
   go();
 };
+// Sound on or off, remembered for next time
+export function quiet(q) {
+  S.quiet = !!q;
+  for (const b of document.querySelectorAll('.sound')) {
+    b.textContent = S.quiet ? 'Sound is off' : 'Sound is on';
+    b.ariaPressed = String(!S.quiet);
+  }
+  writeSaves();
+}
+for (const b of document.querySelectorAll('.sound')) b.onclick = () => quiet(!S.quiet);

@@ -1,8 +1,9 @@
 import globals from 'globals';
 
 export default [
+  { ignores: ['_site/'] },
   {
-    files: ['js/*.js', 'sw.js', 'tests/*.js'],
+    files: ['js/*.js', 'sw.js', 'scripts/*.js', 'tests/*.js'],
     languageOptions: {
       ecmaVersion: 2024,
       sourceType: 'module',

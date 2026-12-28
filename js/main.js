@@ -2,23 +2,27 @@
 import './hints.js';
 import './controls.js';
 import { S } from './state.js';
+import { startUpdates } from './updates.js';
 import { readSaves } from './saves.js';
-import { offer, chapter, level } from './menu.js';
+import { offer, chapter, level, quiet } from './menu.js';
 import { newGame, frame } from './game.js';
+import { duckTarget, targets } from './chapter3-scenes.js';
 import { proj } from './camera.js';
 import { swP } from './chapter1-scenes.js';
 import { bellP, lampP } from './chapter2-scenes.js';
 
 {
   const d = readSaves();
-  S.ch = d.ch === 2 || (S.done[1] && !S.saves[1] && d.ch !== 1) ? 2 : 1;
+  S.ch = [1, 2, 3].includes(d.ch) ? d.ch : 1;
   S.easy = d.easy !== false;
   chapter(S.ch);
   level(S.easy);
+  quiet(d.quiet);
   offer();
 }
 newGame();
 requestAnimationFrame(frame);
+startUpdates();
 // Lets the automatic tests play the game. Off everywhere except a developer's own computer.
 if (location.hostname === 'localhost')
   window.lab = {
@@ -29,5 +33,7 @@ if (location.hostname === 'localhost')
     },
     bell: (i) => proj(bellP(i)),
     lamp: (i) => proj(lampP(i)),
+    targets,
+    duck: duckTarget,
     lever: (i) => proj(swP(S.G.wires[i])),
   };

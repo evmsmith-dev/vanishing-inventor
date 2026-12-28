@@ -6,23 +6,26 @@ import { poly, FL, strokes, disc, line, faceP, facing, box, badge, HAZE, DARK } 
 import { sees, can } from './partner.js';
 import { D, SIGN } from './puzzles.js';
 
-export function drawShards(t) {
-  const E = S.secret.b.map((v) => v * D),
-    list = S.shards
+const PINK = ['#e0245e', '#c23a6b', '#8f1d45'];
+export const drawShards = (t) => drawCloud(S, t);
+// One cloud of shards, which only reads from its secret spot
+export function drawCloud({ secret, shards, fuse, near }, t, [bright, plain, edge] = PINK) {
+  const E = secret.b.map((v) => v * D),
+    list = shards
       .filter((sh) => sees(sh.g))
       .map((sh) => {
-        const s = sh.s + (1 - sh.s) * S.fuse,
-          bob = calm ? 0 : Math.sin(t / 900 + sh.ph) * 0.008 * (1 - S.near) * (1 - S.fuse);
+        const s = sh.s + (1 - sh.s) * fuse,
+          bob = calm ? 0 : Math.sin(t / 900 + sh.ph) * 0.008 * (1 - near) * (1 - fuse);
         const w = sh.pts.map(([x, y]) =>
-          E.map((e, i) => e + s * (S.secret.r[i] * x + S.secret.u[i] * y - e) + (i === 2 ? bob : 0)),
+          E.map((e, i) => e + s * (secret.r[i] * x + secret.u[i] * y - e) + (i === 2 ? bob : 0)),
         );
         return { w, z: proj(w[0])?.[2] || 0 };
       })
       .sort((a, b) => b.z - a.z);
   g.lineJoin = 'round';
   for (const { w } of list) {
-    poly(w, null, `rgba(255,255,255,${0.55 + 0.4 * S.near})`, 9);
-    poly(w, S.near > 0.7 || S.fuse ? '#e0245e' : '#c23a6b', '#8f1d45', 1);
+    poly(w, null, `rgba(255,255,255,${0.55 + 0.4 * near})`, 9);
+    poly(w, near > 0.7 || fuse ? bright : plain, edge, 1);
   }
 }
 export function drawOrrery(t) {

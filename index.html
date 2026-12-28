@@ -9,6 +9,10 @@
       content="A cozy augmented reality escape room for ages 9 to 12. Solve linked puzzles that float in your own room."
     />
     <meta name="theme-color" content="#d5eef5" />
+    <meta property="og:title" content="The Vanishing Inventor" />
+    <meta property="og:description" content="A cozy AR escape room for ages 9 to 12." />
+    <meta property="og:image" content="https://evmsmith-dev.github.io/vanishing-inventor/icon-512.png" />
+    <meta property="og:url" content="https://evmsmith-dev.github.io/vanishing-inventor/" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon-192.png" />
     <link rel="apple-touch-icon" href="icon-192.png" />
@@ -28,9 +32,11 @@
     </div>
     <section class="panel" id="start">
       <h1>The Vanishing Inventor</h1>
-      <div id="chap" class="seg" role="group" aria-label="Chapter">
+      <button class="main" id="update" hidden>A new version is ready. Tap to update</button>
+      <div id="chap" class="seg trio" role="group" aria-label="Chapter">
         <button data-c="1" aria-pressed="true">Chapter 1</button
-        ><button data-c="2" aria-pressed="false">Chapter 2</button>
+        ><button data-c="2" aria-pressed="false">Chapter 2</button
+        ><button data-c="3" aria-pressed="false">Chapter 3</button>
       </div>
       <p id="blurb"></p>
       <div id="who" hidden class="seg" role="group" aria-label="Number of players">
@@ -51,6 +57,7 @@
         Clear the floor and play with a grown-up nearby. Move slowly and never walk backward. The camera picture stays
         on this phone.
       </p>
+      <p class="note" id="build">Build dev</p>
     </section>
     <section class="panel" id="lobby" hidden>
       <h2>Find your partner</h2>
@@ -78,7 +85,8 @@
     <section class="panel" id="journal" hidden>
       <h2>Her journal</h2>
       <div id="pages"></div>
-      <button class="main" id="bookX">Close journal</button><button class="quiet" id="leave">Save and leave</button>
+      <button class="main" id="bookX">Close journal</button><button class="quiet" id="leave">Save and leave</button
+      ><button class="quiet sound">Sound is on</button>
     </section>
     <section class="panel" id="end" hidden>
       <h2 id="endTitle"></h2>
@@ -88,8 +96,5 @@
       <button class="quiet" id="menu">Main menu</button>
     </section>
     <script type="module" src="js/main.js"></script>
-    <script>
-      if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-    </script>
   </body>
 </html>

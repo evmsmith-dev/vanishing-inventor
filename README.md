@@ -4,6 +4,7 @@ A cozy augmented reality escape room for ages 9 to 12, played in a phone's brows
 
 - **Chapter 1:** help the inventor get home
 - **Chapter 2:** wake up the clocks
+- **Chapter 3:** help the lost numbers Seven, Four and Two get home
 - **Explorer** level has free hints. **Expert** is trickier.
 
 ## Play
@@ -22,6 +23,8 @@ In Chrome on Android, open the menu, tap **Add to Home screen**, then **Install*
 
 ## Tests and publishing
 
+There is no bundler. `scripts/stage.js` copies the files into `_site` and stamps them with a version made from their contents, so every change to the game gets a fresh offline cache. Players see an Update button on the start screen.
+
 Every change to `main` runs the tests in GitHub Actions. The site updates only if they all pass.
 
 ```
@@ -37,7 +40,9 @@ npm start       # play at http://localhost:8080
 - `js/puzzles.js`: the puzzle rules, with no drawing, so they are easy to test
 - `js/state.js`: everything that changes during a game
 - `js/game.js`: moving from lock to lock
-- `js/chapter1-scenes.js`, `js/chapter2-scenes.js`: what each chapter draws
+- `js/chapter1-scenes.js` and so on: what each chapter draws
+- `js/chapter3.js`: chapter 3's locks and hints
+- `js/effects.js`: confetti, music and other finishing touches
 - `js/`: smaller files for the camera, sound, hints, saves, controls and menu
 - `tests/`: rule checks and full playthroughs
 - `sw.js`: offline play

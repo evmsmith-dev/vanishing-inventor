@@ -1,4 +1,5 @@
 // Opens the real game and solves it from start to finish.
+import { readFileSync, writeFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 
 const state = (page) => page.evaluate(() => window.lab.state());
@@ -206,5 +207,141 @@ test('a damaged save never stops the game from opening', async ({ page }) => {
     await page.click('#book');
     await page.click('#leave');
     await expect(page.locator('#cont')).toBeVisible(); // the menu has finished saving
+  }
+});
+
+const touch = async (page, id) => {
+  const spot = await page.evaluate((i) => window.lab.targets().find((t) => t.id === i), id);
+  await page.mouse.click(spot.x, spot.y);
+  await page.waitForTimeout(80);
+};
+const findDuck = async (page) => {
+  for (let a = 0; a < 6.3; a += 0.3) {
+    await look(page, a, 0.2);
+    const d = await page.evaluate(() => window.lab.duck());
+    if (d && d.x > 20 && d.x < 370) return page.mouse.click(d.x, d.y);
+  }
+  throw new Error('no duck found');
+};
+
+for (const [level, door] of [
+  ['Explorer', 'balloon'],
+  ['Expert', 'garden'],
+]) {
+  test(`chapter 3 can be finished on ${level} through the ${door} door`, async ({ page }) => {
+    await page.click('[data-c="3"]');
+    await page.click(`#lvl >> text=${level}`);
+    await page.click('#swipe');
+    await lock(page, 1);
+    const { G } = await state(page);
+    await findDuck(page);
+    await expect(page.locator('#say')).toContainText('1 of 3');
+    await look(page, 0.5, 0.7);
+    await touch(
+      page,
+      G.pots.findIndex((p) => !p.who),
+    );
+    await expect(page.locator('#say')).toContainText('sleepy duck');
+    for (const n of [7, 4, 2]) {
+      const i = G.pots.findIndex((p) => p.who === n);
+      await look(page, (i * Math.PI) / 3, 0.7);
+      await touch(page, i);
+    }
+
+    await lock(page, 2);
+    await findDuck(page);
+    for (const i of [0, 1]) {
+      const { secret } = (await state(page)).G.clouds[i];
+      await look(page, secret.az, secret.el);
+      await page.waitForTimeout(1500);
+    }
+    await expect(page.locator('#say')).toContainText('both halves');
+    await page.click('#act');
+    await enter(page, G.door.slice(2) + G.door.slice(0, 2));
+    await expect(page.locator('#codeTitle')).toHaveText('So close! Which half is bigger?');
+    await enter(page, G.door);
+
+    await lock(page, 3);
+    await findDuck(page);
+    await page.waitForTimeout(700);
+    for (let i = 0; i < 5; i++) {
+      const sit = (await state(page)).G.sit;
+      if (sit[i] === G.seats[i]) continue;
+      await touch(page, i);
+      await touch(page, sit.indexOf(G.seats[i]));
+    }
+
+    await lock(page, 4);
+    await touch(page, door);
+    if (door === 'balloon') {
+      const mask = [...Array(32).keys()].find(
+        (m) => [1, 2, 4, 8, 5].reduce((s, v, i) => s + (m & (1 << i) ? v : 0), 0) === G.weight,
+      );
+      for (let i = 0; i < 5; i++) if (mask & (1 << i)) await touch(page, i);
+    } else for (const v of G.hops) await touch(page, G.tiles.indexOf(v));
+
+    await lock(page, 5);
+    await page.waitForTimeout(700);
+    for (const n of [7, 4, 2]) await touch(page, (G.turn + (G.backward ? 12 - n : n)) % 12);
+    await expect(page.locator('#endTitle')).toHaveText('The numbers are home');
+    await expect(page.locator('#endText')).toContainText('all three secret ducks');
+  });
+}
+
+test('chapter 3 saves the chosen door, the seats and the ducks', async ({ page }) => {
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'vanishing-inventor',
+      JSON.stringify({
+        ch: 3,
+        saves: { 3: { seed: 5, stage: 24, flips: 2002, left: 500, easy: true, ducks: 5, took: 'garden' } },
+      }),
+    ),
+  );
+  await page.reload();
+  await expect(page.locator('#cont')).toContainText('Continue lock 4');
+  await page.click('#swipe');
+  await lock(page, 4);
+  const { G } = await state(page);
+  expect(G.ducks.map((d) => d.found)).toEqual([true, false, true]);
+  await touch(page, G.tiles.indexOf(G.hops[2]));
+  expect((await state(page)).G.flips).toBe(2003);
+});
+
+test('sound can be switched off, and stays off', async ({ page }) => {
+  await page.click('#swipe');
+  await page.click('#book');
+  await page.click('#journal .sound');
+  await expect(page.locator('#journal .sound')).toHaveText('Sound is off');
+  await page.reload();
+  await expect(page.locator('#journal .sound')).toHaveText('Sound is off');
+});
+
+test('a new version waits for the player to tap Update, and keeps their saved game', async ({ page }) => {
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await expect(page.locator('#build')).toHaveText('Build local');
+  const before = await page.evaluate(() => caches.keys());
+  await page.click('#swipe');
+  await lock(page, 1);
+  const worker = readFileSync('_site/sw.js', 'utf8'),
+    html = readFileSync('_site/index.html', 'utf8');
+  try {
+    writeFileSync('_site/index.html', html.replace('Build local', 'Build 99'));
+    writeFileSync('_site/sw.js', worker.replace(/BUILD = '\w+'/, "BUILD = 'newer'"));
+    await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+    await page.waitForTimeout(1000);
+    await lock(page, 1); // still playing
+    await page.click('#book');
+    await page.click('#leave');
+    await page.click('#update');
+    await expect(page.locator('#build')).toHaveText('Build 99');
+    await expect(page.locator('#cont')).toContainText('Continue lock 1');
+    const after = await page.evaluate(() => caches.keys());
+    expect(after).toEqual(['inventor-newer']);
+    expect(after).not.toEqual(before);
+  } finally {
+    writeFileSync('_site/index.html', html);
+    writeFileSync('_site/sw.js', worker);
   }
 });

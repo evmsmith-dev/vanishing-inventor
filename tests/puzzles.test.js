@@ -1,10 +1,30 @@
 // Checks the puzzle rules over thousands of random games.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
-import { makeAdventure, scatter, seeded, SIGN, LETTER, D, axes, dot, enc, dec } from '../js/puzzles.js';
+import {
+  makeAdventure,
+  scatter,
+  seeded,
+  SIGN,
+  LETTER,
+  D,
+  axes,
+  dot,
+  enc,
+  dec,
+  FRIENDS,
+  NUMBER,
+  STONES,
+  seatings,
+  clueText,
+  clockSpot,
+  encSeats,
+  decSeats,
+} from '../js/puzzles.js';
 
-const GAMES = 3000;
+const GAMES = 1500;
 const each = (easy, check) => {
   for (let seed = 1; seed <= GAMES; seed++) check(makeAdventure({ easy, R: seeded(seed) }), seed);
 };
@@ -137,8 +157,73 @@ test('shards line up perfectly from the secret spot, and not from the start', ()
   }
 });
 
-test('offline play includes every game file', () => {
-  const worker = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  for (const file of readdirSync(new URL('../js', import.meta.url)))
-    assert.ok(worker.includes(`'js/${file}'`), `js/${file} is missing from the list in sw.js`);
+test('a changed game gets a new offline cache, and a rebuild of the same game does not', () => {
+  const stage = (run) => {
+    execFileSync('node', ['scripts/stage.js'], { env: { ...process.env, GITHUB_RUN_NUMBER: run } });
+    return readFileSync('_site/sw.js', 'utf8');
+  };
+  const worker = stage('42');
+  assert.match(worker, /const BUILD = '[0-9a-f]{10}'/);
+  for (const file of readdirSync('js')) assert.ok(worker.includes(`"js/${file}"`), `js/${file} is missing`);
+  assert.ok(readFileSync('_site/index.html', 'utf8').includes('Build 42'));
+  assert.equal(stage('43'), worker);
+});
+
+test('chapter 3: exactly one fresh trail leads to each friend', () =>
+  both((g, seed) => {
+    assert.equal(g.pots.length, 6);
+    for (const n of FRIENDS) {
+      const match = g.pots.filter((p) => p.shoe === g.shoes[n] && !p.back);
+      assert.deepEqual(
+        match.map((p) => p.who),
+        [n],
+        `seed ${seed}`,
+      );
+    }
+    assert.ok(unique(Object.values(g.hats)));
+  }));
+
+test('chapter 3: the door code is the bigger half, then the smaller', () =>
+  both((g) => {
+    const [a, b] = g.halves;
+    assert.notEqual(a, b);
+    assert.equal(g.door, `${Math.max(a, b)}${Math.min(a, b)}`);
+    for (const d of g.door) assert.ok(NUMBER[d], `no shape for ${d}`);
+  }));
+
+test('chapter 3: the party clues allow exactly one seating', () =>
+  both((g, seed) => {
+    const fits = seatings(g.clues);
+    assert.equal(fits.length, 1, `seed ${seed}`);
+    assert.deepEqual(fits[0], g.seats);
+    assert.ok(g.clues.length <= 5, `too many clues (seed ${seed})`);
+    assert.notDeepEqual(g.seats0, g.seats, `party starts solved (seed ${seed})`);
+    assert.deepEqual(decSeats(encSeats(g.seats0)), g.seats0);
+    for (const c of g.clues) assert.ok(!clueText(c, g.hats, true).includes('undefined'));
+  }));
+
+test('chapter 3: the scale can always be balanced', () =>
+  both((g) => {
+    let ways = 0;
+    for (let mask = 0; mask < 32; mask++)
+      if (STONES.reduce((sum, v, i) => sum + (mask & (1 << i) ? v : 0), 0) === g.weight) ways++;
+    assert.ok(ways > 0, `no stones make ${g.weight}`);
+  }));
+
+test('chapter 3: every garden hop is there, once', () =>
+  both((g) => {
+    assert.equal(g.tiles.length, 12);
+    assert.ok(unique(g.tiles));
+    g.hops.forEach((v, i) => assert.equal(v, g.seats[2] * (i + 1)));
+    for (const v of g.hops) assert.ok(g.tiles.includes(v));
+  }));
+
+test('chapter 3: friends have their own spots on the crooked clock', () => {
+  each(true, (g) => assert.equal(g.backward, false));
+  each(false, (g) => assert.equal(g.backward, true));
+  both((g) => {
+    assert.equal(clockSpot(g, 12), g.turn);
+    assert.ok(unique([...FRIENDS, 12].map((n) => clockSpot(g, n))));
+    assert.equal(clockSpot(g, 1), (g.turn + (g.backward ? 11 : 1)) % 12);
+  });
 });

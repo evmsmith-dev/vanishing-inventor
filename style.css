@@ -324,3 +324,70 @@ svg.sign {
   color: var(--ink);
   min-height: 48px;
 }
+
+/* Chapter 3 */
+.trio {
+  grid-template-columns: repeat(3, 1fr);
+}
+.trio button {
+  padding-inline: 4px;
+  font-size: 16px;
+}
+body.three {
+  --bg: #ffe0e6;
+  --deep: #fffafa;
+}
+.three #keys button {
+  background: #ffd3dc;
+}
+.three .quiet,
+.three #say,
+.three #step,
+.three #time {
+  background: #fffafaf5;
+}
+.three .seg button[aria-pressed='true'] {
+  background: #ffd3dc;
+}
+/* Finishing touches */
+button {
+  transition:
+    transform 0.12s,
+    filter 0.12s;
+}
+button:active {
+  transform: scale(0.96);
+  filter: brightness(0.96);
+}
+.seg button:active {
+  transform: none;
+}
+.main {
+  box-shadow: 0 3px 0 #c9822a;
+}
+.panel {
+  animation: rise 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+  box-shadow: 0 -8px 30px #4a243326;
+}
+#say {
+  animation: fade 0.25s;
+  box-shadow: 0 4px 16px #4a243322;
+}
+@keyframes rise {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+#build {
+  font-size: 13px;
+  text-align: center;
+  opacity: 0.75;
+}

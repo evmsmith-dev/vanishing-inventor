@@ -31,10 +31,6 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Play the game from start to finish
         run: npm run test:play
-      - name: Gather the game files
-        run: |
-          mkdir _site
-          cp -r index.html style.css js sw.js manifest.webmanifest icon-192.png icon-512.png fonts _site/
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
         with:

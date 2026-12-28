@@ -335,5 +335,180 @@ export function makeAdventure({ easy = true, R = Math.random } = {}) {
     letters,
     pages: [],
     ...chapterTwo(),
+    ...chapterThree(easy, R),
   };
 }
+
+// ---- Chapter 3: the lost numbers ----
+export const NUMBER = {
+  1: [
+    [
+      [-0.35, 0.6],
+      [0, 1],
+      [0, -1],
+    ],
+  ],
+  2: [
+    [
+      [-0.6, 0.55],
+      [-0.3, 1],
+      [0.3, 1],
+      [0.6, 0.6],
+      [0.45, 0.1],
+      [-0.6, -1],
+      [0.65, -1],
+    ],
+  ],
+  3: [
+    [
+      [-0.55, 1],
+      [0.55, 1],
+      [-0.05, 0.2],
+      [0.5, -0.1],
+      [0.55, -0.6],
+      [0.1, -1],
+      [-0.55, -0.8],
+    ],
+  ],
+  4: [
+    [
+      [0.3, -1],
+      [0.3, 1],
+      [-0.65, -0.35],
+      [0.7, -0.35],
+    ],
+  ],
+  5: [
+    [
+      [0.55, 1],
+      [-0.5, 1],
+      [-0.5, 0.15],
+      [0.15, 0.2],
+      [0.55, -0.15],
+      [0.5, -0.7],
+      [0.05, -1],
+      [-0.55, -0.85],
+    ],
+  ],
+  7: [
+    [
+      [-0.6, 1],
+      [0.6, 1],
+      [-0.1, -1],
+    ],
+  ],
+};
+export const FRIENDS = [7, 4, 2],
+  NAMES = { 1: 'One', 2: 'Two', 4: 'Four', 7: 'Seven', 9: 'Nine' },
+  STONES = [1, 2, 4, 8, 5];
+export const encSeats = (a) => a.reduce((n, v) => n * 5 + [7, 4, 2, 1, 9].indexOf(v), 0);
+export const decSeats = (n) => [625, 125, 25, 5, 1].map((p) => [7, 4, 2, 1, 9][((n / p) | 0) % 5]);
+
+const orders = (a) => (a.length < 2 ? [a] : a.flatMap((v, i) => orders(a.toSpliced(i, 1)).map((r) => [v, ...r])));
+const ALL_SEATS = orders([7, 4, 2, 1, 9]);
+const CLUE = {
+  end: (s, a) => s.indexOf(a) % 4 === 0,
+  middle: (s, a) => s[2] === a,
+  beside: (s, a, b) => s.indexOf(b) - s.indexOf(a) === 1,
+  before: (s, a, b) => s.indexOf(a) < s.indexOf(b),
+  apart: (s, a, b) => Math.abs(s.indexOf(a) - s.indexOf(b)) > 1,
+};
+// Every seating that fits a list of clues. A fair puzzle has exactly one.
+export const seatings = (clues) => ALL_SEATS.filter((s) => clues.every(([k, a, b]) => CLUE[k](s, a, b)));
+export function clueText([kind, a, b], hats, useHats) {
+  const who = (n) => (useHats && hats[n] ? `the friend in the ${hats[n]} hat` : NAMES[n]),
+    A = who(a),
+    B = b && who(b);
+  const t = {
+    end: `${A} sits at one end.`,
+    middle: `${A} sits in the middle.`,
+    beside: `${A} sits just to the left of ${B}.`,
+    before: `${A} sits somewhere to the left of ${B}.`,
+    apart: `${A} and ${B} are not next to each other.`,
+  }[kind];
+  return t[0].toUpperCase() + t.slice(1);
+}
+
+function chapterThree(easy, R) {
+  const shuffle = (a) => {
+    a = [...a];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = (R() * (i + 1)) | 0;
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  // Footprints: three real trails, old ones that walk back, and a duck's
+  const hat = shuffle(['coral', 'gold', 'mint']),
+    shoe = shuffle(['triangle', 'square', 'round']);
+  const hats = Object.fromEntries(FRIENDS.map((n, i) => [n, hat[i]])),
+    shoes = Object.fromEntries(FRIENDS.map((n, i) => [n, shoe[i]]));
+  const pots = shuffle([
+    ...FRIENDS.map((n) => ({ who: n, shoe: shoes[n], back: false })),
+    { who: null, shoe: shoe[0], back: true },
+    { who: null, shoe: easy ? 'duck' : shoe[1], back: !easy },
+    { who: null, shoe: 'duck', back: false },
+  ]);
+  // The door number is in two halves
+  const d = shuffle([1, 2, 3, 4, 5, 7]).slice(0, 4),
+    halves = [d[0] * 10 + d[1], d[2] * 10 + d[3]],
+    door = [...halves].sort((a, b) => b - a).join('');
+  // The party: add clues until only one seating fits, then drop any that aren't needed
+  const guests = [7, 4, 2, 1, 9],
+    seats = shuffle(guests);
+  let seats0 = shuffle(guests);
+  if (encSeats(seats0) === encSeats(seats)) seats0 = [...seats.slice(1), seats[0]];
+  const pool = [];
+  for (const a of guests) {
+    for (const k of ['end', 'middle']) if (CLUE[k](seats, a)) pool.push([k, a]);
+    for (const b of guests)
+      if (a !== b)
+        for (const k of ['beside', 'before', 'apart'])
+          if (CLUE[k](seats, a, b) && (k !== 'apart' || a > b)) pool.push([k, a, b]);
+  }
+  const makeClues = () => {
+    let list = [];
+    for (const c of shuffle(pool)) {
+      if (seatings(list).length === 1) break;
+      if (seatings([...list, c]).length < seatings(list).length) list.push(c);
+    }
+    for (const c of [...list]) {
+      const fewer = list.filter((x) => x !== c);
+      if (seatings(fewer).length === 1) list = fewer;
+    }
+    return list;
+  };
+  let clues = makeClues();
+  for (let i = 0; i < 20 && clues.length > 4; i++) {
+    const again = makeClues();
+    if (again.length < clues.length) clues = again;
+  }
+  // Two doors: a balance scale, or stepping stones
+  const weight = seats[0] + seats[2] + seats[4],
+    hop = seats[2],
+    hops = [1, 2, 3, 4, 5].map((k) => k * hop);
+  const near = shuffle(
+    [...new Set(hops.flatMap((v) => [v - 1, v + 1, v + 2, v + 3, v + 10]))].filter((v) => v > 0 && !hops.includes(v)),
+  );
+  const tiles = shuffle([...hops, ...near.slice(0, 7)]);
+  return {
+    hats,
+    shoes,
+    pots,
+    halves,
+    door,
+    seats,
+    seats0,
+    sit: [...seats0],
+    clues,
+    weight,
+    hop,
+    hops,
+    tiles,
+    turn: 1 + ((R() * 11) | 0),
+    backward: !easy,
+    ducks: [0, 1, 2].map(() => ({ a: (80 + R() * 200) * rad, z: -0.75 + R() * 0.35 })),
+  };
+}
+// Where a number belongs on the crooked clock, counted in twelfths from the top
+export const clockSpot = (g, n) => (g.turn + (g.backward ? 12 - (n % 12) : n)) % 12;

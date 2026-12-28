@@ -1,9 +1,10 @@
 // Every sound is made here, so there are no audio files.
 import { S } from './state.js';
 import { say } from './game.js';
+import { confetti } from './effects.js';
 
 export function tone(f, at = 0, len = 0.5, vol = 0.12) {
-  if (!S.ac) return;
+  if (!S.ac || S.quiet) return;
   const o = S.ac.createOscillator(),
     v = S.ac.createGain(),
     t = S.ac.currentTime + at;
@@ -26,6 +27,7 @@ export const buzz = (p) => {
   } catch {}
 };
 export const chord = () => {
+  confetti();
   [392, 523, 659].forEach((f, i) => tone(f, i * 0.12, 0.6));
   buzz([50, 50, 90]);
 };

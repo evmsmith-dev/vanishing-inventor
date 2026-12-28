@@ -54,6 +54,11 @@ export const S = {
   struck: [0, 0, 0, 0],
   flyT: 0,
   peepNow: 0,
+  popT: 0, // when the current object appeared
+  confetti: [],
+  nextNote: 0,
+  noteAt: 3,
+  quiet: false, // sound switched off
   ac: null,
   tuneT: [],
 

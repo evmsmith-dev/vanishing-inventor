@@ -95,6 +95,18 @@ export function box(h, z0, z1, cols, top) {
 }
 // ---- Chapter 2 objects ----
 export const DARK = '#173f45';
+// A soft shadow on the floor under each object
+export function shadow() {
+  for (const [r, a] of [
+    [0.5, 0.07],
+    [0.38, 0.07],
+    [0.26, 0.08],
+  ])
+    poly(
+      Array.from({ length: 32 }, (_, i) => [Math.cos((i * Math.PI) / 16) * r, Math.sin((i * Math.PI) / 16) * r, FL]),
+      `rgba(74,36,51,${a})`,
+    );
+}
 export const deep = (n, f) =>
   Array.from({ length: n }, (_, i) => ({ i, p: proj(f(i)) }))
     .filter((o) => o.p)

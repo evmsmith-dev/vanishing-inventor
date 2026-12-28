@@ -15,5 +15,9 @@ export default defineConfig({
       args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
     },
   },
-  webServer: { command: 'npm start', url: 'http://localhost:8080', reuseExistingServer: !process.env.CI },
+  webServer: {
+    command: 'npx http-server -p 8080 -c-1 _site',
+    url: 'http://localhost:8080',
+    reuseExistingServer: !process.env.CI,
+  },
 });

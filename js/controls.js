@@ -9,6 +9,7 @@ import { deep, facing } from './paint.js';
 import { bellP, lampP, RR } from './chapter2-scenes.js';
 import { enc } from './puzzles.js';
 import { proj } from './camera.js';
+import { tapThree } from './chapter3.js';
 import { swP } from './chapter1-scenes.js';
 
 $('book').onclick = () => {
@@ -48,10 +49,10 @@ $('act').onclick = () => {
   closePanels();
   say('');
   S.typed = '';
-  S.entry = S.stage === 15 ? 'time' : S.stage === 2 || S.stage === 12 ? 'num' : S.stage === 5 ? 'name' : 'sign';
+  S.entry = S.stage === 15 ? 'time' : [2, 12, 22].includes(S.stage) ? 'num' : S.stage === 5 ? 'name' : 'sign';
   $('codeTitle').textContent = {
     time: 'Set the great clock',
-    num: S.stage === 12 ? 'Open the box' : 'Open the safe',
+    num: { 2: 'Open the safe', 12: 'Open the box', 22: 'Open the party door' }[S.stage],
     name: 'What is her name?',
     sign: 'Send which sign?',
   }[S.entry];
@@ -75,7 +76,7 @@ $('act').onclick = () => {
   slots();
   $('code').hidden = false;
 };
-export const want = () => (S.entry === 'num' ? (S.stage === 12 ? S.G.code4 : S.G.code) : S.G.name);
+export const want = () => (S.entry === 'num' ? { 2: S.G.code, 12: S.G.code4, 22: S.G.door }[S.stage] : S.G.name);
 export function slots() {
   if (S.entry === 'num' || S.entry === 'name')
     $('slots').innerHTML = [...want()].map((_, i) => `<span>${S.typed[i] || ''}</span>`).join('');
@@ -90,6 +91,10 @@ export function wrong(m) {
   $('codeTitle').textContent = m;
 }
 export function safeSays() {
+  if (S.stage === 22)
+    return S.typed === [...S.G.halves].sort((a, b) => a - b).join('')
+      ? 'So close! Which half is bigger?'
+      : 'Not quite. Look at both halves again';
   if (S.stage === 12)
     return [...S.typed].sort().join('') === [...S.G.code4].sort().join('')
       ? 'Right hours, wrong order'
@@ -104,7 +109,7 @@ export function press(k) {
   if (S.entry === 'time') {
     if (k === 'go') {
       if (S.G.hand[0] % 12 === S.G.goal[2] && S.G.hand[1] === S.G.goal[0]) {
-        finish(true);
+        finish();
         if (S.duo) {
           S.net.won = true;
           share(1);
@@ -122,7 +127,7 @@ export function press(k) {
   }
   if (S.entry === 'sign') {
     if (k === S.G.odd) {
-      finish(true);
+      finish();
       if (S.duo) {
         S.net.won = true;
         share(1);
@@ -143,7 +148,7 @@ export function press(k) {
       if (S.phase !== 'play' || !S.entry) return;
       if (S.typed === w) {
         chord();
-        advance(S.stage === 2 ? 3 : S.stage === 12 ? 13 : 6);
+        advance({ 2: 3, 12: 13, 22: 23 }[S.stage] || 6);
       } else if (S.entry === 'num') wrong(safeSays());
       else
         wrong(
@@ -234,6 +239,7 @@ export function tapTwo(x, y) {
   if (S.duo) share(1);
 }
 export function tap(x, y) {
+  if (S.phase === 'play' && S.stage > 20) return tapThree(x, y);
   if (S.phase === 'play' && S.stage > 10) return tapTwo(x, y);
   if (S.phase !== 'play' || S.stage !== 4) return;
   if (!can('k')) {

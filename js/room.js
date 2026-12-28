@@ -54,19 +54,55 @@ export const TEAL = {
   '#9c4f3a': '#246b66',
   '#7cc6b4': '#7fb3a4',
 };
+const PLUM = {
+  '#ef8a6b': '#9a96e3',
+  '#d8785a': '#7f7bd6',
+  '#f7a583': '#b7b3f2',
+  '#ee7f66': '#a29eea',
+  '#9c4f3a': '#4f4a9c',
+};
+// Wall top, wall bottom, floor far, floor near, furniture colors
+const THEME = {
+  1: ['#a9dcee', '#eaf8f3', '#ecc089', '#d99a5e', {}],
+  2: ['#ffe08a', '#fff4cf', '#f5bf7a', '#e39a55', TEAL],
+  3: ['#ffc2cf', '#fff1ec', '#efc79a', '#dba26b', PLUM],
+};
+// Sunny windows, on the wall behind the furniture
+const windows = [0.38, 1.12, 2.05, 2.95, 3.8, 4.7, 5.75].map((a) => {
+  const o = [Math.cos(a) * 5, Math.sin(a) * 5],
+    t = [-Math.sin(a), Math.cos(a)];
+  return (w0, w1, z0, z1) =>
+    [
+      [w0, z0],
+      [w1, z0],
+      [w1, z1],
+      [w0, z1],
+    ].map(([x, z]) => [o[0] + t[0] * x, o[1] + t[1] * x, z]);
+});
 export function lab() {
   const hy = S.H / 2 - S.cyOff - S.F * Math.tan(Math.asin(Math.max(-0.95, Math.min(0.95, S.pose.b[2]))));
-  const two = S.ch === 2;
+  const [top, low, far, near, swap] = THEME[S.ch];
   const wall = g.createLinearGradient(0, hy - S.H * 0.7, 0, hy + S.F * 0.2);
-  wall.addColorStop(0, two ? '#ffe08a' : '#a9dcee');
-  wall.addColorStop(1, two ? '#fff4cf' : '#eaf8f3');
+  wall.addColorStop(0, top);
+  wall.addColorStop(1, low);
   g.fillStyle = wall;
   g.fillRect(0, 0, S.W, S.H);
   const fy = hy + S.F * 0.17;
   const fl = g.createLinearGradient(0, fy, 0, S.H);
-  fl.addColorStop(0, two ? '#f5bf7a' : '#ecc089');
-  fl.addColorStop(1, two ? '#e39a55' : '#d99a5e');
+  fl.addColorStop(0, far);
+  fl.addColorStop(1, near);
   g.fillStyle = fl;
-  g.fillRect(0, fy, S.W, S.H);
-  for (const [p, c] of props) poly(p, (two && TEAL[c]) || c);
+  g.fillRect(0, fy, S.W, S.H * 4);
+  for (const q of windows) {
+    poly(q(-0.46, 0.46, 0.35, 1.75), '#fffaf0');
+    for (const [x, z] of [
+      [-0.4, 0.42],
+      [0.03, 0.42],
+      [-0.4, 1.08],
+      [0.03, 1.08],
+    ])
+      poly(q(x, x + 0.37, z, z + 0.6), '#cdeefa');
+    poly(q(-0.54, 0.54, 0.25, 0.35), '#d08416');
+  }
+  for (const [p, c] of props) poly(p, swap[c] || c);
 }
