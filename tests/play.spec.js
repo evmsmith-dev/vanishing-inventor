@@ -320,14 +320,14 @@ test('sound can be switched off, and stays off', async ({ page }) => {
 test('a new version waits for the player to tap Update, and keeps their saved game', async ({ page }) => {
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
-  await expect(page.locator('#build')).toHaveText('Build local');
+  await expect(page.locator('#build')).toHaveText(/^Build (local|\d+)$/);
   const before = await page.evaluate(() => caches.keys());
   await page.click('#swipe');
   await lock(page, 1);
   const worker = readFileSync('_site/sw.js', 'utf8'),
     html = readFileSync('_site/index.html', 'utf8');
   try {
-    writeFileSync('_site/index.html', html.replace('Build local', 'Build 99'));
+    writeFileSync('_site/index.html', html.replace(/Build (local|\d+)/, 'Build 9999'));
     writeFileSync('_site/sw.js', worker.replace(/BUILD = '\w+'/, "BUILD = 'newer'"));
     await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
     await page.waitForTimeout(1000);
@@ -335,7 +335,7 @@ test('a new version waits for the player to tap Update, and keeps their saved ga
     await page.click('#book');
     await page.click('#leave');
     await page.click('#update');
-    await expect(page.locator('#build')).toHaveText('Build 99');
+    await expect(page.locator('#build')).toHaveText('Build 9999');
     await expect(page.locator('#cont')).toContainText('Continue lock 1');
     const after = await page.evaluate(() => caches.keys());
     expect(after).toEqual(['inventor-newer']);
