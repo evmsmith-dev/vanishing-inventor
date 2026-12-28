@@ -1,11 +1,13 @@
 // Saved games: one per chapter, kept only on this device.
 import { S, LIMIT } from './state.js';
 import { refresh, say, lockNo, setStage, advance } from './game.js';
+import { critters } from './chapter3-scenes.js';
+import { settleFour } from './chapter4.js';
 import { dec, decSeats, encSeats } from './puzzles.js';
 
 // ---- Saved games: one per chapter, kept only on this device ----
 export const SAVE = 'vanishing-inventor',
-  CHAPTERS = { 1: [1, 4, 5, 6], 2: [11, 12, 13, 14, 15], 3: [21, 22, 23, 24, 25] };
+  CHAPTERS = { 1: [1, 4, 5, 6], 2: [11, 12, 13, 14, 15], 3: [21, 22, 23, 24, 25], 4: [31, 32, 33, 34, 35] };
 export function readSaves() {
   try {
     const d = JSON.parse(localStorage.getItem(SAVE)) || {};
@@ -18,7 +20,7 @@ export function readSaves() {
         v.left >= 0 &&
         v.left <= LIMIT &&
         v.flips >= 0 &&
-        v.flips < 4096
+        v.flips < 4 ** 16
       )
         S.saves[c] = {
           seed: v.seed,
@@ -53,14 +55,15 @@ export function save() {
     flips: S.G.flips,
     left: Math.ceil(S.left),
     easy: S.easy,
-    ducks: S.G.ducks.reduce((n, d, i) => n + (d.found ? 1 << i : 0), 0),
+    ducks: critters().reduce((n, d, i) => n + (d.found ? 1 << i : 0), 0),
     took: S.G.took,
   };
   writeSaves();
 }
 export function restore(v) {
   // replay the finished locks so the journal fills up again
-  for (const n of [2, 3, 5, 6, 12, 13, 14, 15, 22, 23, 24, 25]) if (n > S.stage && n <= v.stage) setStage(n);
+  for (const n of [2, 3, 5, 6, 12, 13, 14, 15, 22, 23, 24, 25, 32, 33, 34, 35])
+    if (n > S.stage && n <= v.stage) setStage(n);
   S.G.flips = v.flips;
   S.left = v.left;
   if (S.stage === 4) {
@@ -70,7 +73,7 @@ export function restore(v) {
   if (S.stage === 13) S.G.ring = dec(S.G.flips);
   if ((S.stage === 11 && S.G.flips >= S.G.tune.length) || (S.stage === 14 && S.G.flips >= S.G.path.length))
     advance(S.stage + 1);
-  S.G.ducks.forEach((d, i) => (d.found = !!(v.ducks & (1 << i))));
+  critters().forEach((d, i) => (d.found = !!(v.ducks & (1 << i))));
   if (S.ch === 3) S.G.took = v.took === 'garden' ? 'garden' : 'balloon';
   if (S.stage === 21 && S.G.flips === 7) advance(22);
   if (S.stage === 23) {
@@ -79,6 +82,7 @@ export function restore(v) {
   }
   if (S.stage === 24 && S.G.flips === 2005) advance(25);
   if (S.stage === 25 && S.G.flips > 2) S.G.flips = 2;
+  if (S.ch === 4) settleFour();
   refresh();
   say('Welcome back! You’re on lock ' + lockNo(S.stage) + '. Your clues are in the journal.');
 }

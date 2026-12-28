@@ -327,11 +327,10 @@ svg.sign {
 
 /* Chapter 3 */
 .trio {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
 }
 .trio button {
-  padding-inline: 4px;
-  font-size: 16px;
+  min-height: 44px;
 }
 body.three {
   --bg: #ffe0e6;
@@ -390,4 +389,35 @@ button:active {
   font-size: 13px;
   text-align: center;
   opacity: 0.75;
+}
+
+/* Chapter 4 */
+body.four {
+  --bg: #dfe3fb;
+  --deep: #fbfcf4;
+}
+.four #keys button {
+  background: #d3ecd5;
+}
+.four .quiet,
+.four #say,
+.four #step,
+.four #time {
+  background: #fbfcf4f5;
+}
+.four .seg button[aria-pressed='true'] {
+  background: #cfeacf;
+}
+svg.animal {
+  width: 84px;
+  height: 84px;
+  stroke-width: 0.09;
+}
+svg.animal circle {
+  fill: #f5b041;
+  stroke-width: 0.03;
+}
+#keys svg.animal {
+  width: 66px;
+  height: 66px;
 }

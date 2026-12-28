@@ -24,6 +24,8 @@ import {
   decSeats,
 } from '../js/puzzles.js';
 
+import { ANIMAL, BEAM, FLOWERS, PIPES, flood, shiftWord, shine, turned } from '../js/garden-rules.js';
+
 const GAMES = 1500;
 const each = (easy, check) => {
   for (let seed = 1; seed <= GAMES; seed++) check(makeAdventure({ easy, R: seeded(seed) }), seed);
@@ -227,3 +229,58 @@ test('chapter 3: friends have their own spots on the crooked clock', () => {
     assert.equal(clockSpot(g, 1), (g.turn + (g.backward ? 11 : 1)) % 12);
   });
 });
+
+test('chapter 4: the light can reach the right flower, and starts off missing', () =>
+  both((g, seed) => {
+    assert.equal(shine(g, g.solution).hit, g.beds[0].kind, `seed ${seed}`);
+    assert.equal(shine(g, g.start).hit, null, `seed ${seed}`);
+    assert.ok(unique([...g.mirrors, ...g.beds.map((b) => b.cell)]), `two things share a square (seed ${seed})`);
+    assert.ok(unique(g.beds.map((b) => b.kind)));
+    assert.ok(g.lampRow >= 0 && g.lampRow < BEAM);
+  }));
+
+test('chapter 4: every animal picture fits the star rules', () => {
+  for (const [name, { edge }] of Object.entries(ANIMAL)) {
+    assert.ok(edge.length >= 8 && edge.length <= 10, name);
+    for (let i = 0; i < edge.length; i++)
+      for (let j = 0; j < i; j++)
+        assert.ok(Math.hypot(edge[i][0] - edge[j][0], edge[i][1] - edge[j][1]) > 0.2, `${name}: stars too close`);
+  }
+  both((g, seed) => {
+    const n = ANIMAL[g.animal].edge.length;
+    assert.deepEqual(
+      g.stars.filter((s) => s.k >= 0).map((s) => s.k),
+      [...Array(n).keys()],
+    );
+    assert.ok(g.stars.length >= n + 3, `not enough extra stars (seed ${seed})`);
+    assert.equal(g.shift, n);
+    for (const { x, y } of g.stars)
+      assert.ok(Math.abs(x) < 1.15 && Math.abs(y) < 1.15, `a star is off the sky (seed ${seed})`);
+  });
+});
+
+test('chapter 4: the message decodes to a flower the player can type', () =>
+  both((g) => {
+    assert.ok(FLOWERS.includes(g.word));
+    assert.equal(shiftWord(g.coded, -g.shift), g.word);
+    assert.notEqual(g.coded, g.word);
+    assert.ok(unique(g.letters4));
+    for (const l of g.word) assert.ok(g.letters4.includes(l), `${l} is missing for ${g.word}`);
+  }));
+
+test('chapter 4: the pipes can reach the right bed, and start off dry', () =>
+  both((g, seed) => {
+    assert.equal(flood(g, g.turns0).reached.length, 0, `seed ${seed}`);
+    assert.equal(g.plots[0].kind, g.word);
+    assert.ok(unique(g.plots.map((p) => p.kind)) && unique(g.plots.map((p) => p.col)));
+    // turn each pipe on the route to face its neighbors, and the water gets through
+    let flips = 0;
+    g.route.forEach((i, k) => {
+      const side = (j) => ({ [i - PIPES]: 1, [i + 1]: 2, [i + PIPES]: 4, [i - 1]: 8 })[j];
+      const want = (k ? side(g.route[k - 1]) : 1) | (k < g.route.length - 1 ? side(g.route[k + 1]) : 4);
+      const n = [0, 1, 2, 3].find((t) => turned(g.pipes[i], t) === want);
+      assert.notEqual(n, undefined, `a pipe has the wrong shape (seed ${seed})`);
+      flips += n * 4 ** i;
+    });
+    assert.ok(flood(g, flips).reached.includes(g.word), `seed ${seed}`);
+  }));

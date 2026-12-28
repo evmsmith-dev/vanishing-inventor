@@ -3,6 +3,7 @@ import { S } from './state.js';
 import { rad, WIRE, hr } from './puzzles.js';
 import { $ } from './dom.js';
 import { hintThree } from './chapter3.js';
+import { hintFour } from './chapter4.js';
 import { can, together } from './partner.js';
 import { say, spend } from './game.js';
 
@@ -113,7 +114,8 @@ $('hint').onclick = () => {
       `The sun was at ${hr(S.G.goal[0])}, so the long hand points there.`,
       `The star was at ${hr(S.G.goal[2])}, so that is the hour.`,
     ][Math.min(k, 2)];
-  if (S.stage > 20) m = hintThree(k);
+  if (S.stage > 30) m = hintFour(k);
+  else if (S.stage > 20) m = hintThree(k);
   spend(20);
   say(m, 9000);
 };

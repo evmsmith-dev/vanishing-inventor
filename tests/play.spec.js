@@ -345,3 +345,78 @@ test('a new version waits for the player to tap Update, and keeps their saved ga
     writeFileSync('_site/sw.js', worker);
   }
 });
+
+for (const level of ['Explorer', 'Expert']) {
+  test(`chapter 4 can be finished on ${level}`, async ({ page }) => {
+    await page.click('[data-c="4"]');
+    await page.click(`#lvl >> text=${level}`);
+    await page.click('#swipe');
+    await lock(page, 1);
+    const { G } = await state(page);
+    await findDuck(page);
+    await expect(page.locator('#say')).toContainText('secret frog. 1 of 3');
+    await page.waitForTimeout(500);
+    for (let i = 0; i < G.mirrors.length; i++) if (((G.start ^ G.solution) >> i) & 1) await touch(page, i);
+
+    await lock(page, 2);
+    await findDuck(page);
+    await look(page, G.view.az, G.view.el);
+    await expect(page.locator('#say')).toContainText('That’s an animal');
+    await page.click('#act');
+    await enter(page, [G.animal]);
+
+    await lock(page, 3);
+    await findDuck(page);
+    await page.waitForTimeout(500);
+    const star = (k) => G.stars.findIndex((s) => s.k === k);
+    await touch(page, star(-1));
+    await expect(page.locator('#say')).toContainText('Start at the big bright star');
+    for (let k = 0; k < G.shift; k++) await touch(page, star(level === 'Expert' ? (G.shift - k) % G.shift : k));
+
+    await lock(page, 4);
+    await page.waitForTimeout(500);
+    for (let k = 0; k < G.shift; k++) await touch(page, 'right');
+    expect((await state(page)).G.flips).toBe(G.shift);
+    await page.click('#act');
+    await enter(page, G.word);
+
+    await lock(page, 5);
+    await page.waitForTimeout(700);
+    for (const [k, i] of G.route.entries()) {
+      const side = (j) => ({ [i - 4]: 1, [i + 1]: 2, [i + 4]: 4, [i - 1]: 8 })[j];
+      const want = (k ? side(G.route[k - 1]) : 1) | (k < G.route.length - 1 ? side(G.route[k + 1]) : 4);
+      for (let n = 0; n < 4; n++) {
+        const turns = Math.floor((await state(page)).G.flips / 4 ** i) % 4;
+        let shape = G.pipes[i];
+        for (let t = 0; t < turns; t++) shape = ((shape << 1) | (shape >> 3)) & 15;
+        if (shape === want) break;
+        await touch(page, i);
+      }
+    }
+    await expect(page.locator('#endTitle')).toHaveText('The garden is awake');
+    await expect(page.locator('#endText')).toContainText('all three secret frogs');
+    await expect(page.locator('#next')).toBeHidden();
+  });
+}
+
+test('chapter 4 saves half-turned pipes and found frogs', async ({ page }) => {
+  await page.click('[data-c="4"]');
+  await page.click('#swipe');
+  const { G } = await state(page);
+  const flips = G.turns0;
+  await page.click('#book');
+  await page.click('#leave');
+  await expect(page.locator('#cont')).toBeVisible(); // the menu has finished saving
+  await page.evaluate((f) => {
+    const d = JSON.parse(localStorage.getItem('vanishing-inventor'));
+    Object.assign(d.saves[4], { stage: 35, flips: f, ducks: 2 });
+    localStorage.setItem('vanishing-inventor', JSON.stringify(d));
+  }, flips);
+  await page.reload();
+  await expect(page.locator('#cont')).toContainText('Continue lock 5');
+  await page.click('#swipe');
+  await lock(page, 5);
+  const after = (await state(page)).G;
+  expect(after.flips).toBe(flips);
+  expect(after.frogs.map((f) => f.found)).toEqual([false, true, false]);
+});

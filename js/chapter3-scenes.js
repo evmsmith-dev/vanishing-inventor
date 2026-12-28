@@ -104,9 +104,10 @@ export function targets() {
       });
   return list;
 }
-export function duckTarget() {
-  const k = S.stage - 21,
-    d = S.G.ducks[k];
+// Three small friends hide in each of the later chapters, one per lock
+export const critters = () => (S.ch === 4 ? S.G.frogs : S.G.ducks);
+export function critter() {
+  const d = critters()[S.stage - (S.ch === 4 ? 31 : 21)];
   if (S.phase !== 'play' || !d || d.found) return null;
   const at = [Math.cos(d.a) * 0.95, Math.sin(d.a) * 0.95, d.z];
   if (dot(at, S.pose.b) < 0.35) return null; // only shows from its own side of the room
@@ -409,6 +410,6 @@ export function drawThree(t) {
   if (S.stage === 23) drawParty(t);
   if (S.stage === 24) (doorOf() === 'balloon' ? drawScale : doorOf() ? drawGarden : drawDoors)(t);
   if (S.stage === 25) drawClock(t);
-  const d = duckTarget();
+  const d = critter();
   if (d) duck(d.x, d.y, d.u);
 }

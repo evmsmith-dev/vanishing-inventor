@@ -5,7 +5,7 @@ import { act, advance, finish, page, say } from './game.js';
 import { buzz, chord, oops, tone } from './sound.js';
 import { save } from './saves.js';
 import { where } from './hints.js';
-import { doorOf, duckTarget, targets } from './chapter3-scenes.js';
+import { critter, critters, doorOf, targets } from './chapter3-scenes.js';
 
 export function stageThree(n) {
   const g = S.G;
@@ -97,7 +97,7 @@ export function tickThree(dt) {
     }
   });
 }
-const next = (n, wait = 1100) => {
+export const next = (n, wait = 1100) => {
   const at = S.stage,
     flips = S.G.flips;
   setTimeout(() => {
@@ -107,34 +107,46 @@ const next = (n, wait = 1100) => {
     }
   }, wait);
 };
-const good = (k) => {
+export const good = (k) => {
   tone(330 * 1.15 ** k, 0, 0.45);
   buzz(30);
 };
-const wrongTap = (m) => {
+export const wrongTap = (m) => {
   oops();
   buzz(35);
   say(m, 3500);
 };
-export function tapThree(x, y) {
-  const g = S.G,
-    d = duckTarget();
-  if (d && Math.hypot(d.x - x, d.y - y) < d.r) {
-    g.ducks[S.stage - 21].found = true;
-    const n = g.ducks.filter((k) => k.found).length;
-    [784, 988, 1175].forEach((f, i) => tone(f, i * 0.08, 0.2));
-    say(n === 3 ? 'Quack! That’s all three secret ducks!' : `Quack! You found a secret duck. ${n} of 3.`, 4000);
-    return save();
-  }
+export function tapCritter(x, y) {
+  const d = critter();
+  if (!d || Math.hypot(d.x - x, d.y - y) >= d.r) return false;
+  const all = critters(),
+    [noise, name] = S.ch === 4 ? ['Ribbit', 'frog'] : ['Quack', 'duck'];
+  all[S.stage - (S.ch === 4 ? 31 : 21)].found = true;
+  const n = all.filter((k) => k.found).length;
+  [784, 988, 1175].forEach((f, i) => tone(f, i * 0.08, 0.2));
+  say(
+    n === 3 ? `${noise}! That’s all three secret ${name}s!` : `${noise}! You found a secret ${name}. ${n} of 3.`,
+    4000,
+  );
+  save();
+  return true;
+}
+export function hitTarget(list, x, y) {
   let hit = null,
     best = 1e9;
-  for (const t of targets()) {
+  for (const t of list) {
     const q = Math.hypot(t.x - x, t.y - y);
     if (q < t.r && q < best) {
       hit = t.id;
       best = q;
     }
   }
+  return hit;
+}
+export function tapThree(x, y) {
+  if (tapCritter(x, y)) return;
+  const g = S.G,
+    hit = hitTarget(targets(), x, y);
   if (hit === null) return;
   if (S.stage === 21) {
     const who = g.pots[hit].who,

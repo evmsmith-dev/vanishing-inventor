@@ -62,10 +62,18 @@ const PLUM = {
   '#9c4f3a': '#4f4a9c',
 };
 // Wall top, wall bottom, floor far, floor near, furniture colors
+const LEAF = {
+  '#ef8a6b': '#7ab38f',
+  '#d8785a': '#5b9c78',
+  '#f7a583': '#9cccab',
+  '#ee7f66': '#8bc09d',
+  '#9c4f3a': '#35694f',
+};
 const THEME = {
   1: ['#a9dcee', '#eaf8f3', '#ecc089', '#d99a5e', {}],
   2: ['#ffe08a', '#fff4cf', '#f5bf7a', '#e39a55', TEAL],
   3: ['#ffc2cf', '#fff1ec', '#efc79a', '#dba26b', PLUM],
+  4: ['#8f97dc', '#ffd6c4', '#a5cf94', '#74b07d', LEAF],
 };
 // Sunny windows, on the wall behind the furniture
 const windows = [0.38, 1.12, 2.05, 2.95, 3.8, 4.7, 5.75].map((a) => {

@@ -5,6 +5,7 @@ A cozy augmented reality escape room for ages 9 to 12, played in a phone's brows
 - **Chapter 1:** help the inventor get home
 - **Chapter 2:** wake up the clocks
 - **Chapter 3:** help the lost numbers Seven, Four and Two get home
+- **Chapter 4:** wake up a twilight garden
 - **Explorer** level has free hints. **Expert** is trickier.
 
 ## Play
@@ -41,7 +42,8 @@ npm start       # play at http://localhost:8080
 - `js/state.js`: everything that changes during a game
 - `js/game.js`: moving from lock to lock
 - `js/chapter1-scenes.js` and so on: what each chapter draws
-- `js/chapter3.js`: chapter 3's locks and hints
+- `js/chapter3.js`, `js/chapter4.js`: those chapters' locks and hints
+- `js/garden-rules.js`: chapter 4's puzzle rules
 - `js/effects.js`: confetti, music and other finishing touches
 - `js/`: smaller files for the camera, sound, hints, saves, controls and menu
 - `tests/`: rule checks and full playthroughs

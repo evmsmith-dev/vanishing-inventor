@@ -10,6 +10,8 @@ import { bellP, lampP, RR } from './chapter2-scenes.js';
 import { enc } from './puzzles.js';
 import { proj } from './camera.js';
 import { tapThree } from './chapter3.js';
+import { picture, tapFour } from './chapter4.js';
+import { ANIMAL } from './garden-rules.js';
 import { swP } from './chapter1-scenes.js';
 
 $('book').onclick = () => {
@@ -49,14 +51,24 @@ $('act').onclick = () => {
   closePanels();
   say('');
   S.typed = '';
-  S.entry = S.stage === 15 ? 'time' : [2, 12, 22].includes(S.stage) ? 'num' : S.stage === 5 ? 'name' : 'sign';
+  S.entry =
+    S.stage === 15
+      ? 'time'
+      : [2, 12, 22].includes(S.stage)
+        ? 'num'
+        : S.stage === 5 || S.stage === 34
+          ? 'name'
+          : S.stage === 32
+            ? 'animal'
+            : 'sign';
   $('codeTitle').textContent = {
     time: 'Set the great clock',
     num: { 2: 'Open the safe', 12: 'Open the box', 22: 'Open the party door' }[S.stage],
-    name: 'What is her name?',
+    name: S.stage === 34 ? 'What does it say?' : 'What is her name?',
+    animal: 'Which animal is it?',
     sign: 'Send which sign?',
   }[S.entry];
-  $('keys').className = S.entry === 'sign' ? 'signs' : S.entry === 'time' ? 'time' : '';
+  $('keys').className = S.entry === 'sign' || S.entry === 'animal' ? 'signs' : S.entry === 'time' ? 'time' : '';
   $('keys').innerHTML =
     S.entry === 'time'
       ? [
@@ -67,16 +79,21 @@ $('act').onclick = () => {
         ]
           .map(([k, l]) => `<button data-k="${k}" style="font-size:17px">${l}</button>`)
           .join('') + '<button class="main" data-k="go">Start the clock</button>'
-      : S.entry === 'sign'
-        ? S.G.names.map((n) => `<button data-k="${n}">${svg(n)}</button>`).join('')
-        : (S.entry === 'num' ? [...'1234567890'] : S.G.letters)
-            .map((n) => `<button data-k="${n}">${n}</button>`)
-            .join('');
-  $('slots').hidden = S.entry === 'sign' || S.entry === 'time';
+      : S.entry === 'animal'
+        ? Object.keys(ANIMAL)
+            .map((n) => `<button data-k="${n}">${picture(n)}</button>`)
+            .join('')
+        : S.entry === 'sign'
+          ? S.G.names.map((n) => `<button data-k="${n}">${svg(n)}</button>`).join('')
+          : (S.entry === 'num' ? [...'1234567890'] : S.stage === 34 ? S.G.letters4 : S.G.letters)
+              .map((n) => `<button data-k="${n}">${n}</button>`)
+              .join('');
+  $('slots').hidden = S.entry === 'sign' || S.entry === 'animal' || S.entry === 'time';
   slots();
   $('code').hidden = false;
 };
-export const want = () => (S.entry === 'num' ? { 2: S.G.code, 12: S.G.code4, 22: S.G.door }[S.stage] : S.G.name);
+export const want = () =>
+  S.entry === 'num' ? { 2: S.G.code, 12: S.G.code4, 22: S.G.door }[S.stage] : S.stage === 34 ? S.G.word : S.G.name;
 export function slots() {
   if (S.entry === 'num' || S.entry === 'name')
     $('slots').innerHTML = [...want()].map((_, i) => `<span>${S.typed[i] || ''}</span>`).join('');
@@ -125,6 +142,16 @@ export function press(k) {
     }
     return;
   }
+  if (S.entry === 'animal') {
+    if (k === S.G.animal) {
+      chord();
+      advance(33);
+    } else {
+      spend(30);
+      wrong(S.easy ? 'Good try! Look at the shadow again' : 'Not that one. −30s');
+    }
+    return;
+  }
   if (S.entry === 'sign') {
     if (k === S.G.odd) {
       finish();
@@ -148,13 +175,17 @@ export function press(k) {
       if (S.phase !== 'play' || !S.entry) return;
       if (S.typed === w) {
         chord();
-        advance({ 2: 3, 12: 13, 22: 23 }[S.stage] || 6);
+        advance({ 2: 3, 12: 13, 22: 23, 34: 35 }[S.stage] || 6);
       } else if (S.entry === 'num') wrong(safeSays());
       else
         wrong(
           S.entry === 'name' && S.typed === [...S.G.name].reverse().join('')
             ? 'Close. Check the journal'
-            : 'It doesn’t move',
+            : S.stage === 34
+              ? S.typed === S.G.coded
+                ? 'That’s still in code. Use the wheel'
+                : 'Not quite. Check each letter'
+              : 'It doesn’t move',
         );
     }, 300);
 }
@@ -239,6 +270,7 @@ export function tapTwo(x, y) {
   if (S.duo) share(1);
 }
 export function tap(x, y) {
+  if (S.phase === 'play' && S.stage > 30) return tapFour(x, y);
   if (S.phase === 'play' && S.stage > 20) return tapThree(x, y);
   if (S.phase === 'play' && S.stage > 10) return tapTwo(x, y);
   if (S.phase !== 'play' || S.stage !== 4) return;
@@ -298,7 +330,11 @@ cv.onpointerup = (e) => {
 cv.onpointercancel = () => (S.ptr = null);
 addEventListener('keydown', (e) => {
   const k = e.key.toUpperCase();
-  if ((S.entry === 'num' && /^\d$/.test(k)) || (S.entry === 'name' && S.G.letters.includes(k))) press(k);
+  if (
+    (S.entry === 'num' && /^\d$/.test(k)) ||
+    (S.entry === 'name' && (S.stage === 34 ? S.G.letters4 : S.G.letters).includes(k))
+  )
+    press(k);
   if (e.key === 'Escape') closePanels();
   if (S.phase === 'play' && S.mode !== 'gyro') {
     const d = { ArrowLeft: [-0.03, 0], ArrowRight: [0.03, 0], ArrowUp: [0, 0.02], ArrowDown: [0, -0.02] }[e.key];

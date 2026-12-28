@@ -1,6 +1,6 @@
 // The start screen, and asking for the camera.
 import { $, video } from './dom.js';
-import { S } from './state.js';
+import { S, LAST } from './state.js';
 import { lockNo, newGame, begin } from './game.js';
 import { writeSaves } from './saves.js';
 import { sound } from './sound.js';
@@ -27,6 +27,7 @@ export const BLURB = {
   1: 'A cheerful inventor got stuck between rooms while testing a gadget. She’s fine, she has snacks. Solve five linked puzzles to help her home.',
   2: 'She’s home, hooray! But her gadget hiccuped, and every clock dozed off. Solve five new puzzles to wake them up.',
   3: 'Knock, knock! Three lost numbers, Seven, Four and Two, fell off the great clock. Help them find their way home.',
+  4: 'A glowing gate leads to a twilight garden, but everything in it has dozed off. Help the firefly wake it up.',
 };
 export function offer(want) {
   // show Continue only when this chapter has a saved game
@@ -51,6 +52,7 @@ export function chapter(n) {
   S.ch = n;
   document.body.classList.toggle('two', n === 2);
   document.body.classList.toggle('three', n === 3);
+  document.body.classList.toggle('four', n === 4);
   for (const b of $('chap').children) b.ariaPressed = String(+b.dataset.c === n);
   $('blurb').textContent = BLURB[n];
   writeSaves();
@@ -82,7 +84,7 @@ $('next').onclick = () => {
   $('again').onclick();
 };
 $('menu').onclick = () => {
-  if (S.done[S.ch] && !S.saves[S.ch] && S.ch < 3 && !S.done[S.ch + 1]) chapter(S.ch + 1);
+  if (S.done[S.ch] && !S.saves[S.ch] && S.ch < LAST && !S.done[S.ch + 1]) chapter(S.ch + 1);
   setTimeout(offer);
   S.net?.room.leave().catch(() => {});
   S.net = S.mate = null;

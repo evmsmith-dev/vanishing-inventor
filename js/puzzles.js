@@ -1,4 +1,6 @@
 // The rules of every puzzle, with no drawing or page code, so the tests can check them.
+import { chapterFour } from './garden-rules.js';
+
 export const D = 2.4,
   rad = Math.PI / 180;
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -336,6 +338,7 @@ export function makeAdventure({ easy = true, R = Math.random } = {}) {
     pages: [],
     ...chapterTwo(),
     ...chapterThree(easy, R),
+    ...chapterFour(easy, R),
   };
 }
 
