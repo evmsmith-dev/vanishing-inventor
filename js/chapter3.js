@@ -5,7 +5,7 @@ import { act, advance, finish, page, say } from './game.js';
 import { buzz, chord, oops, tone } from './sound.js';
 import { save } from './saves.js';
 import { where } from './hints.js';
-import { critter, critters, doorOf, targets } from './chapter3-scenes.js';
+import { critter, critterNo, critters, doorOf, targets } from './chapter3-scenes.js';
 
 export function stageThree(n) {
   const g = S.G;
@@ -120,8 +120,8 @@ export function tapCritter(x, y) {
   const d = critter();
   if (!d || Math.hypot(d.x - x, d.y - y) >= d.r) return false;
   const all = critters(),
-    [noise, name] = S.ch === 4 ? ['Ribbit', 'frog'] : ['Quack', 'duck'];
-  all[S.stage - (S.ch === 4 ? 31 : 21)].found = true;
+    [noise, name] = { 4: ['Ribbit', 'frog'], 5: ['Hello', 'ladybug'] }[S.ch] || ['Quack', 'duck'];
+  all[critterNo()].found = true;
   const n = all.filter((k) => k.found).length;
   [784, 988, 1175].forEach((f, i) => tone(f, i * 0.08, 0.2));
   say(

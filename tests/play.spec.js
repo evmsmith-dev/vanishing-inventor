@@ -395,7 +395,7 @@ for (const level of ['Explorer', 'Expert']) {
     }
     await expect(page.locator('#endTitle')).toHaveText('The garden is awake');
     await expect(page.locator('#endText')).toContainText('all three secret frogs');
-    await expect(page.locator('#next')).toBeHidden();
+    await expect(page.locator('#next')).toHaveText('Continue to Chapter 5');
   });
 }
 
@@ -419,4 +419,85 @@ test('chapter 4 saves half-turned pipes and found frogs', async ({ page }) => {
   const after = (await state(page)).G;
   expect(after.flips).toBe(flips);
   expect(after.frogs.map((f) => f.found)).toEqual([false, true, false]);
+});
+
+for (const level of ['Explorer', 'Expert']) {
+  test(`chapter 5 can be finished on ${level}, and earns a certificate`, async ({ page }) => {
+    await page.evaluate(() =>
+      localStorage.setItem(
+        'vanishing-inventor',
+        JSON.stringify({ ch: 5, done: { 1: true, 2: true, 3: true, 4: true } }),
+      ),
+    );
+    await page.reload();
+    await expect(page.locator('#certMenu')).toBeHidden();
+    await page.click(`#lvl >> text=${level}`);
+    await page.click('#swipe');
+    await lock(page, 1);
+    const { G } = await state(page);
+    await findDuck(page);
+    await expect(page.locator('#say')).toContainText('secret ladybug. 1 of 3');
+    await look(page, 0, 0.3);
+    await page.click('#act');
+    await expect(page.locator('#say')).toContainText('Not this side');
+    await look(page, (G.side * Math.PI) / 2 + 0.2, 0.3);
+    await page.click('#act');
+
+    await lock(page, 2);
+    await page.waitForTimeout(600);
+    for (const i of G.chain) await touch(page, i);
+
+    await lock(page, 3);
+    await page.waitForTimeout(600);
+    for (const n of [1, 2, 3]) await touch(page, n);
+    await page.click('#act');
+    await enter(page, String(G.made));
+
+    await lock(page, 4);
+    await page.waitForTimeout(600);
+    await touch(page, (G.box % G.boxes) + 1);
+    await expect(page.locator('#say')).toContainText('Empty!');
+    await touch(page, G.box);
+
+    await lock(page, 5);
+    await page.waitForTimeout(600);
+    await touch(page, 'go');
+    await expect(page.locator('#say')).toContainText('of 4');
+    const set = {
+      lamp: G.topColor,
+      lever: G.want > 0 ? 1 : 0,
+      tens: Math.floor(G.made / 10),
+      ones: G.made % 10,
+      seat: G.mixed,
+    };
+    for (const [control, times] of Object.entries(set)) for (let i = 0; i < times; i++) await touch(page, control);
+    await touch(page, 'go');
+    await expect(page.locator('#endTitle')).toHaveText('The Grand Invention flies');
+
+    await page.click('#cert');
+    await page.fill('#kid', 'Sample Name');
+    const [file] = await Promise.all([page.waitForEvent('download'), page.click('#keep')]);
+    expect(file.suggestedFilename()).toBe('junior-inventor.png');
+    await page.click('#awardX');
+    expect(await page.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage))).not.toContain(
+      'Sample',
+    );
+    await page.click('#menu');
+    await expect(page.locator('#certMenu')).toBeVisible();
+  });
+}
+
+test('chapter 5 saves the control panel', async ({ page }) => {
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'vanishing-inventor',
+      JSON.stringify({ ch: 5, saves: { 5: { seed: 8, stage: 45, flips: 3427, left: 400, easy: true, ducks: 4 } } }),
+    ),
+  );
+  await page.reload();
+  await expect(page.locator('#cont')).toContainText('Continue lock 5');
+  await page.click('#swipe');
+  await lock(page, 5);
+  await touch(page, 'seat');
+  expect((await state(page)).G.flips).toBe(4427);
 });

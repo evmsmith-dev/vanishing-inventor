@@ -7,6 +7,7 @@ import { drawShards, drawOrrery, drawMachine, drawPortal } from './chapter1-scen
 import { drawTwo } from './chapter2-scenes.js';
 import { drawThree } from './chapter3-scenes.js';
 import { drawFour } from './chapter4-scenes.js';
+import { drawFive } from './chapter5-scenes.js';
 import { drawConfetti, popIn } from './effects.js';
 
 export function draw(t) {
@@ -26,6 +27,11 @@ function scene(t) {
   ring(0.55, '#d08416', 3);
   ring(0.68, '#d0841688', 1.5);
   popIn(t);
+  if (S.ch === 5) {
+    if (S.stage > 40) drawFive(t);
+    else drawShards(t);
+    return;
+  }
   if (S.ch === 4) {
     if (S.stage > 30) drawFour(t);
     else drawShards(t);

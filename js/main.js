@@ -6,6 +6,7 @@ import { startUpdates } from './updates.js';
 import { readSaves } from './saves.js';
 import { offer, chapter, level, quiet } from './menu.js';
 import { newGame, frame } from './game.js';
+import { targetsFive } from './chapter5-scenes.js';
 import { targetsFour } from './chapter4-scenes.js';
 import { critter, targets } from './chapter3-scenes.js';
 import { proj } from './camera.js';
@@ -14,7 +15,7 @@ import { bellP, lampP } from './chapter2-scenes.js';
 
 {
   const d = readSaves();
-  S.ch = [1, 2, 3, 4].includes(d.ch) ? d.ch : 1;
+  S.ch = [1, 2, 3, 4, 5].includes(d.ch) ? d.ch : 1;
   S.easy = d.easy !== false;
   chapter(S.ch);
   level(S.easy);
@@ -34,7 +35,7 @@ if (location.hostname === 'localhost')
     },
     bell: (i) => proj(bellP(i)),
     lamp: (i) => proj(lampP(i)),
-    targets: () => (S.ch === 4 ? targetsFour() : targets()),
+    targets: () => (S.ch === 5 ? targetsFive() : S.ch === 4 ? targetsFour() : targets()),
     duck: critter,
     lever: (i) => proj(swP(S.G.wires[i])),
   };

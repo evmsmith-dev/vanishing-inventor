@@ -1,7 +1,7 @@
 // Everything that changes while the game runs lives in S, so every file sees the same values.
 import { axes } from './puzzles.js';
 
-export const LAST = 4; // the newest chapter
+export const LAST = 5; // the newest chapter
 export const LIMIT = 900; // seconds on the timer
 
 export const S = {

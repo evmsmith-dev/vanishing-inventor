@@ -37,7 +37,8 @@
         <button data-c="1" aria-pressed="true">Chapter 1</button
         ><button data-c="2" aria-pressed="false">Chapter 2</button
         ><button data-c="3" aria-pressed="false">Chapter 3</button
-        ><button data-c="4" aria-pressed="false">Chapter 4</button>
+        ><button data-c="4" aria-pressed="false">Chapter 4</button
+        ><button data-c="5" aria-pressed="false">Chapter 5</button>
       </div>
       <p id="blurb"></p>
       <div id="who" hidden class="seg" role="group" aria-label="Number of players">
@@ -58,6 +59,7 @@
         Clear the floor and play with a grown-up nearby. Move slowly and never walk backward. The camera picture stays
         on this phone.
       </p>
+      <button class="quiet" id="certMenu" hidden>My certificate</button>
       <p class="note" id="build">Build dev</p>
     </section>
     <section class="panel" id="lobby" hidden>
@@ -93,8 +95,18 @@
       <h2 id="endTitle"></h2>
       <p id="endText"></p>
       <button class="main" id="next" hidden>Continue to Chapter 2</button>
+      <button class="main" id="cert" hidden>Make my certificate</button>
       <button class="quiet" id="again">Play again with new answers</button>
       <button class="quiet" id="menu">Main menu</button>
+    </section>
+    <section class="panel" id="award" hidden>
+      <h2>Junior Inventor</h2>
+      <canvas id="paper" role="img" aria-label="Your certificate"></canvas>
+      <label for="kid">First name or nickname</label>
+      <input id="kid" maxlength="24" autocomplete="off" />
+      <button class="main" id="keep">Save picture</button>
+      <button class="quiet" id="awardX">Close</button>
+      <p class="note">The name stays on this device and is forgotten when you close this.</p>
     </section>
     <script type="module" src="js/main.js"></script>
   </body>

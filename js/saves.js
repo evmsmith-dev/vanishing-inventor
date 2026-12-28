@@ -3,11 +3,18 @@ import { S, LIMIT } from './state.js';
 import { refresh, say, lockNo, setStage, advance } from './game.js';
 import { critters } from './chapter3-scenes.js';
 import { settleFour } from './chapter4.js';
+import { settleFive } from './chapter5.js';
 import { dec, decSeats, encSeats } from './puzzles.js';
 
 // ---- Saved games: one per chapter, kept only on this device ----
 export const SAVE = 'vanishing-inventor',
-  CHAPTERS = { 1: [1, 4, 5, 6], 2: [11, 12, 13, 14, 15], 3: [21, 22, 23, 24, 25], 4: [31, 32, 33, 34, 35] };
+  CHAPTERS = {
+    1: [1, 4, 5, 6],
+    2: [11, 12, 13, 14, 15],
+    3: [21, 22, 23, 24, 25],
+    4: [31, 32, 33, 34, 35],
+    5: [41, 42, 43, 44, 45],
+  };
 export function readSaves() {
   try {
     const d = JSON.parse(localStorage.getItem(SAVE)) || {};
@@ -62,7 +69,7 @@ export function save() {
 }
 export function restore(v) {
   // replay the finished locks so the journal fills up again
-  for (const n of [2, 3, 5, 6, 12, 13, 14, 15, 22, 23, 24, 25, 32, 33, 34, 35])
+  for (const n of [2, 3, 5, 6, 12, 13, 14, 15, 22, 23, 24, 25, 32, 33, 34, 35, 42, 43, 44, 45])
     if (n > S.stage && n <= v.stage) setStage(n);
   S.G.flips = v.flips;
   S.left = v.left;
@@ -83,6 +90,7 @@ export function restore(v) {
   if (S.stage === 24 && S.G.flips === 2005) advance(25);
   if (S.stage === 25 && S.G.flips > 2) S.G.flips = 2;
   if (S.ch === 4) settleFour();
+  if (S.ch === 5) settleFive();
   refresh();
   say('Welcome back! You’re on lock ' + lockNo(S.stage) + '. Your clues are in the journal.');
 }

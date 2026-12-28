@@ -69,11 +69,19 @@ const LEAF = {
   '#ee7f66': '#8bc09d',
   '#9c4f3a': '#35694f',
 };
+const SKY = {
+  '#ef8a6b': '#6f9fd8',
+  '#d8785a': '#4f80bd',
+  '#f7a583': '#94bdec',
+  '#ee7f66': '#7dabdf',
+  '#9c4f3a': '#2f5585',
+};
 const THEME = {
   1: ['#a9dcee', '#eaf8f3', '#ecc089', '#d99a5e', {}],
   2: ['#ffe08a', '#fff4cf', '#f5bf7a', '#e39a55', TEAL],
   3: ['#ffc2cf', '#fff1ec', '#efc79a', '#dba26b', PLUM],
   4: ['#8f97dc', '#ffd6c4', '#a5cf94', '#74b07d', LEAF],
+  5: ['#8fd3ea', '#fff3d6', '#f0bf8e', '#d9935c', SKY],
 };
 // Sunny windows, on the wall behind the furniture
 const windows = [0.38, 1.12, 2.05, 2.95, 3.8, 4.7, 5.75].map((a) => {

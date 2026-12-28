@@ -1,6 +1,7 @@
 // The start screen, and asking for the camera.
 import { $, video } from './dom.js';
 import { S, LAST } from './state.js';
+import { allDone } from './certificate.js';
 import { lockNo, newGame, begin } from './game.js';
 import { writeSaves } from './saves.js';
 import { sound } from './sound.js';
@@ -28,6 +29,7 @@ export const BLURB = {
   2: 'She’s home, hooray! But her gadget hiccuped, and every clock dozed off. Solve five new puzzles to wake them up.',
   3: 'Knock, knock! Three lost numbers, Seven, Four and Two, fell off the great clock. Help them find their way home.',
   4: 'A glowing gate leads to a twilight garden, but everything in it has dozed off. Help the firefly wake it up.',
+  5: 'The inventor is finishing her Grand Invention, and all your friends are here to help. One last adventure!',
 };
 export function offer(want) {
   // show Continue only when this chapter has a saved game
@@ -42,6 +44,7 @@ export function offer(want) {
     if (S.resume) level(v.easy);
   }
   for (const b of $('chap').children) b.textContent = 'Chapter ' + b.dataset.c + (S.done[b.dataset.c] ? ' ✓' : '');
+  $('certMenu').hidden = !allDone();
   whoNote();
 }
 $('cont').onclick = (e) => {
@@ -53,6 +56,7 @@ export function chapter(n) {
   document.body.classList.toggle('two', n === 2);
   document.body.classList.toggle('three', n === 3);
   document.body.classList.toggle('four', n === 4);
+  document.body.classList.toggle('five', n === 5);
   for (const b of $('chap').children) b.ariaPressed = String(+b.dataset.c === n);
   $('blurb').textContent = BLURB[n];
   writeSaves();

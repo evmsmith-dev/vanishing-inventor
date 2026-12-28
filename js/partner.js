@@ -87,7 +87,7 @@ export function heard() {
   }
   if (v.round !== S.net.round || S.phase !== 'play') return;
   if (v.stage > S.stage || (v.stage === S.stage && v.ver > S.net.ver)) {
-    for (const n of [2, 3, 5, 6, 12, 13, 14, 15, 22, 23, 24, 25, 32, 33, 34, 35])
+    for (const n of [2, 3, 5, 6, 12, 13, 14, 15, 22, 23, 24, 25, 32, 33, 34, 35, 42, 43, 44, 45])
       if (n > S.stage && n <= v.stage) setStage(n);
     if (v.stage === S.stage && v.flips !== S.G.flips) {
       const up = v.flips > S.G.flips;

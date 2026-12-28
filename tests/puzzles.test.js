@@ -26,6 +26,19 @@ import {
 
 import { ANIMAL, BEAM, FLOWERS, PIPES, flood, shiftWord, shine, turned } from '../js/garden-rules.js';
 
+import {
+  boxesThatFit,
+  chains,
+  flipped,
+  isTrue,
+  packPanel,
+  panelRight,
+  sentence,
+  sideView,
+  spin,
+  unpackPanel,
+} from '../js/invention-rules.js';
+
 const GAMES = 1500;
 const each = (easy, check) => {
   for (let seed = 1; seed <= GAMES; seed++) check(makeAdventure({ easy, R: seeded(seed) }), seed);
@@ -283,4 +296,71 @@ test('chapter 4: the pipes can reach the right bed, and start off dry', () =>
       flips += n * 4 ** i;
     });
     assert.ok(flood(g, flips).reached.includes(g.word), `seed ${seed}`);
+  }));
+
+test('chapter 5: the plan matches exactly one side of the blocks', () => {
+  const check = (easy) =>
+    each(easy, (g, seed) => {
+      const plan = easy ? g.plan : flipped(g.plan),
+        fits = [0, 1, 2, 3].filter((s) => JSON.stringify(sideView(g.cubes, s)) === JSON.stringify(plan));
+      assert.deepEqual(fits, [g.side], `seed ${seed}`);
+      assert.notEqual(g.side, 0, 'the blocks start on the right side');
+      const top = g.cubes
+        .flat()
+        .map((stack) => stack[2])
+        .filter((c) => c !== null);
+      assert.deepEqual(top, [g.topColor], `the top block isn't clear (seed ${seed})`);
+      assert.ok(!g.cubes.flat().some((stack) => stack[0] === g.topColor || stack[1] === g.topColor));
+      for (const stack of g.cubes.flat()) assert.ok(!(stack[0] === null && stack[1] !== null), 'a block is floating');
+    });
+  check(true);
+  check(false);
+});
+
+test('chapter 5: the gears can always turn the big wheel the right way', () =>
+  both((g, seed) => {
+    const mask = g.chain.reduce((n, i) => n | (1 << i), 0);
+    assert.ok(spin(g, mask).works, `seed ${seed}`);
+    assert.ok(!spin(g, 0).works);
+    const shortest = chains(g).sort((a, b) => a.length - b.length)[0];
+    assert.ok(
+      !spin(
+        g,
+        shortest.reduce((n, i) => n | (1 << i), 0),
+      ).works,
+      `the first try already works (seed ${seed})`,
+    );
+  }));
+
+test('chapter 5: the pattern machine gives a sensible answer', () => {
+  each(true, (g) => assert.equal(g.feed, g.plan.flat().filter((c) => c !== null).length));
+  each(false, (g) => assert.equal(g.feed, 2 * g.plan.flat().filter((c) => c !== null).length));
+  both((g) => {
+    assert.equal(g.made, g.feed * g.times + g.plus);
+    assert.ok(g.made > 0 && g.made < 100);
+    assert.ok(g.times + g.plus > 0, 'a test number gives zero or less');
+  });
+});
+
+test('chapter 5: only one box leaves exactly one helper mixed up', () =>
+  both((g, seed) => {
+    assert.deepEqual(boxesThatFit(g.says, g.boxes), [g.box], `seed ${seed}`);
+    assert.deepEqual(
+      g.says.map((s, i) => (isTrue(s, g.box) ? -1 : i)).filter((i) => i >= 0),
+      [g.mixed],
+    );
+    assert.ok(unique(g.says.map(sentence)));
+  }));
+
+test('chapter 5: the control panel can be set right, and saved', () =>
+  both((g) => {
+    const p = {
+      lamp: g.topColor,
+      lever: g.want > 0 ? 1 : 0,
+      tens: (g.made / 10) | 0,
+      ones: g.made % 10,
+      seat: g.mixed,
+    };
+    assert.ok(Object.values(panelRight(g, p)).every(Boolean));
+    assert.deepEqual(unpackPanel(packPanel(p)), p);
   }));

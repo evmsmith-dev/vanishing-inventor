@@ -110,6 +110,41 @@ export function drawMachine() {
     }
   show(false);
 }
+// The inventor, waving hello
+export function inventor(cx, cy, s) {
+  const hair = '#6b3a2a',
+    skin = '#f4bd95';
+  g.lineCap = 'round';
+  g.fillStyle = '#e0506a';
+  g.beginPath();
+  g.moveTo(cx - s * 0.12, cy - s * 0.24);
+  g.lineTo(cx + s * 0.12, cy - s * 0.24);
+  g.lineTo(cx + s * 0.38, cy + s * 0.7);
+  g.quadraticCurveTo(cx, cy + s * 0.8, cx - s * 0.38, cy + s * 0.7);
+  g.fill();
+  g.strokeStyle = '#e0506a';
+  g.lineWidth = s * 0.09;
+  g.beginPath();
+  g.moveTo(cx + s * 0.09, cy - s * 0.17);
+  g.lineTo(cx + s * 0.36, cy - s * 0.36);
+  g.moveTo(cx - s * 0.09, cy - s * 0.17);
+  g.lineTo(cx - s * 0.28, cy + s * 0.08);
+  g.stroke();
+  disc([cx + s * 0.4, cy - s * 0.41], s * 0.06, skin);
+  disc([cx - s * 0.3, cy + s * 0.12], s * 0.06, skin);
+  disc([cx, cy - s * 0.68], s * 0.1, hair);
+  disc([cx, cy - s * 0.46], s * 0.2, hair);
+  disc([cx, cy - s * 0.42], s * 0.165, skin);
+  disc([cx - s * 0.06, cy - s * 0.44], s * 0.02, DARK);
+  disc([cx + s * 0.06, cy - s * 0.44], s * 0.02, DARK);
+  disc([cx - s * 0.1, cy - s * 0.38], s * 0.028, '#f0907f');
+  disc([cx + s * 0.1, cy - s * 0.38], s * 0.028, '#f0907f');
+  g.beginPath();
+  g.arc(cx, cy - s * 0.4, s * 0.06, 0.25, 2.9);
+  g.strokeStyle = DARK;
+  g.lineWidth = s * 0.02;
+  g.stroke();
+}
 export function drawPortal(t) {
   const cx = S.W / 2,
     cy = S.H / 2 - S.cyOff,
@@ -121,40 +156,7 @@ export function drawPortal(t) {
     q.addColorStop(1, '#ff7657');
     g.globalAlpha = S.opened;
     disc([cx, cy], R * S.opened, q);
-    // the inventor, waving hello
-    const s = R * S.opened,
-      hair = '#6b3a2a',
-      skin = '#f4bd95';
-    g.lineCap = 'round';
-    g.fillStyle = '#e0506a';
-    g.beginPath();
-    g.moveTo(cx - s * 0.12, cy - s * 0.24);
-    g.lineTo(cx + s * 0.12, cy - s * 0.24);
-    g.lineTo(cx + s * 0.38, cy + s * 0.7);
-    g.quadraticCurveTo(cx, cy + s * 0.8, cx - s * 0.38, cy + s * 0.7);
-    g.fill();
-    g.strokeStyle = '#e0506a';
-    g.lineWidth = s * 0.09;
-    g.beginPath();
-    g.moveTo(cx + s * 0.09, cy - s * 0.17);
-    g.lineTo(cx + s * 0.36, cy - s * 0.36);
-    g.moveTo(cx - s * 0.09, cy - s * 0.17);
-    g.lineTo(cx - s * 0.28, cy + s * 0.08);
-    g.stroke();
-    disc([cx + s * 0.4, cy - s * 0.41], s * 0.06, skin);
-    disc([cx - s * 0.3, cy + s * 0.12], s * 0.06, skin);
-    disc([cx, cy - s * 0.68], s * 0.1, hair);
-    disc([cx, cy - s * 0.46], s * 0.2, hair);
-    disc([cx, cy - s * 0.42], s * 0.165, skin);
-    disc([cx - s * 0.06, cy - s * 0.44], s * 0.02, DARK);
-    disc([cx + s * 0.06, cy - s * 0.44], s * 0.02, DARK);
-    disc([cx - s * 0.1, cy - s * 0.38], s * 0.028, '#f0907f');
-    disc([cx + s * 0.1, cy - s * 0.38], s * 0.028, '#f0907f');
-    g.beginPath();
-    g.arc(cx, cy - s * 0.4, s * 0.06, 0.25, 2.9);
-    g.strokeStyle = DARK;
-    g.lineWidth = s * 0.02;
-    g.stroke();
+    inventor(cx, cy, R * S.opened);
     g.globalAlpha = 1;
   }
   for (let k = 0; k < 3; k++) {

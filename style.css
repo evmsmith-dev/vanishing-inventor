@@ -92,7 +92,7 @@ button:focus-visible {
 }
 
 video,
-canvas {
+#view {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -101,7 +101,7 @@ canvas {
 video {
   object-fit: cover;
 }
-canvas {
+#view {
   touch-action: none;
 }
 .panel {
@@ -327,10 +327,16 @@ svg.sign {
 
 /* Chapter 3 */
 .trio {
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(6, 1fr);
 }
 .trio button {
   min-height: 44px;
+  padding-inline: 4px;
+  font-size: 16px;
+  grid-column: span 2;
+}
+.trio button:nth-child(n + 4) {
+  grid-column: span 3;
 }
 body.three {
   --bg: #ffe0e6;
@@ -420,4 +426,46 @@ svg.animal circle {
 #keys svg.animal {
   width: 66px;
   height: 66px;
+}
+
+/* Chapter 5 */
+body.five {
+  --bg: #d5eef5;
+  --deep: #fffdf4;
+}
+.five #keys button {
+  background: #d3e6f8;
+}
+.five .quiet,
+.five #say,
+.five #step,
+.five #time {
+  background: #fffdf4f5;
+}
+.five .seg button[aria-pressed='true'] {
+  background: #cfe3f7;
+}
+svg.plan {
+  width: 104px;
+  height: 104px;
+  display: block;
+  margin-top: 8px;
+}
+/* Certificate */
+#paper {
+  position: static;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+#kid {
+  font:
+    600 18px 'Josefin Sans',
+    sans-serif;
+  padding: 8px 14px;
+  min-height: 48px;
+  border: 1px solid var(--brass);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
 }

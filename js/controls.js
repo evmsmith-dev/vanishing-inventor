@@ -11,6 +11,7 @@ import { enc } from './puzzles.js';
 import { proj } from './camera.js';
 import { tapThree } from './chapter3.js';
 import { picture, tapFour } from './chapter4.js';
+import { checkSide, tapFive } from './chapter5.js';
 import { ANIMAL } from './garden-rules.js';
 import { swP } from './chapter1-scenes.js';
 
@@ -48,13 +49,14 @@ $('act').onclick = () => {
     say('Watch closely…', 2500);
     return;
   }
+  if (S.stage === 41) return checkSide();
   closePanels();
   say('');
   S.typed = '';
   S.entry =
     S.stage === 15
       ? 'time'
-      : [2, 12, 22].includes(S.stage)
+      : [2, 12, 22, 43].includes(S.stage)
         ? 'num'
         : S.stage === 5 || S.stage === 34
           ? 'name'
@@ -63,7 +65,7 @@ $('act').onclick = () => {
             : 'sign';
   $('codeTitle').textContent = {
     time: 'Set the great clock',
-    num: { 2: 'Open the safe', 12: 'Open the box', 22: 'Open the party door' }[S.stage],
+    num: { 2: 'Open the safe', 12: 'Open the box', 22: 'Open the party door', 43: 'What comes out?' }[S.stage],
     name: S.stage === 34 ? 'What does it say?' : 'What is her name?',
     animal: 'Which animal is it?',
     sign: 'Send which sign?',
@@ -93,7 +95,11 @@ $('act').onclick = () => {
   $('code').hidden = false;
 };
 export const want = () =>
-  S.entry === 'num' ? { 2: S.G.code, 12: S.G.code4, 22: S.G.door }[S.stage] : S.stage === 34 ? S.G.word : S.G.name;
+  S.entry === 'num'
+    ? { 2: S.G.code, 12: S.G.code4, 22: S.G.door, 43: String(S.G.made) }[S.stage]
+    : S.stage === 34
+      ? S.G.word
+      : S.G.name;
 export function slots() {
   if (S.entry === 'num' || S.entry === 'name')
     $('slots').innerHTML = [...want()].map((_, i) => `<span>${S.typed[i] || ''}</span>`).join('');
@@ -108,6 +114,8 @@ export function wrong(m) {
   $('codeTitle').textContent = m;
 }
 export function safeSays() {
+  if (S.stage === 43)
+    return +S.typed === S.G.times * S.G.feed ? 'Close! It does one more thing' : 'Not quite. Test a few numbers';
   if (S.stage === 22)
     return S.typed === [...S.G.halves].sort((a, b) => a - b).join('')
       ? 'So close! Which half is bigger?'
@@ -175,7 +183,7 @@ export function press(k) {
       if (S.phase !== 'play' || !S.entry) return;
       if (S.typed === w) {
         chord();
-        advance({ 2: 3, 12: 13, 22: 23, 34: 35 }[S.stage] || 6);
+        advance({ 2: 3, 12: 13, 22: 23, 34: 35, 43: 44 }[S.stage] || 6);
       } else if (S.entry === 'num') wrong(safeSays());
       else
         wrong(
@@ -270,6 +278,7 @@ export function tapTwo(x, y) {
   if (S.duo) share(1);
 }
 export function tap(x, y) {
+  if (S.phase === 'play' && S.stage > 40) return tapFive(x, y);
   if (S.phase === 'play' && S.stage > 30) return tapFour(x, y);
   if (S.phase === 'play' && S.stage > 20) return tapThree(x, y);
   if (S.phase === 'play' && S.stage > 10) return tapTwo(x, y);

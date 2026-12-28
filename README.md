@@ -6,6 +6,7 @@ A cozy augmented reality escape room for ages 9 to 12, played in a phone's brows
 - **Chapter 2:** wake up the clocks
 - **Chapter 3:** help the lost numbers Seven, Four and Two get home
 - **Chapter 4:** wake up a twilight garden
+- **Chapter 5:** switch on the Grand Invention
 - **Explorer** level has free hints. **Expert** is trickier.
 
 ## Play
@@ -16,7 +17,7 @@ Clear the floor first and play with a grown-up nearby.
 
 ## Privacy
 
-No accounts, ads, analytics or outside services. The camera picture is only shown on screen. It is never saved or sent. Saved games stay on the device, in the browser's own storage.
+No accounts, ads, analytics or outside services. The camera picture is only shown on screen. It is never saved or sent. Saved games stay on the device, in the browser's own storage. The name on the certificate is never saved or sent.
 
 ## Install it like an app
 
@@ -42,8 +43,9 @@ npm start       # play at http://localhost:8080
 - `js/state.js`: everything that changes during a game
 - `js/game.js`: moving from lock to lock
 - `js/chapter1-scenes.js` and so on: what each chapter draws
-- `js/chapter3.js`, `js/chapter4.js`: those chapters' locks and hints
-- `js/garden-rules.js`: chapter 4's puzzle rules
+- `js/chapter3.js`, `js/chapter4.js`, `js/chapter5.js`: those chapters' locks and hints
+- `js/garden-rules.js`, `js/invention-rules.js`: the puzzle rules for chapters 4 and 5
+- `js/certificate.js`: the certificate for finishing every chapter
 - `js/effects.js`: confetti, music and other finishing touches
 - `js/`: smaller files for the camera, sound, hints, saves, controls and menu
 - `tests/`: rule checks and full playthroughs

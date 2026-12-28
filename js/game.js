@@ -1,6 +1,8 @@
 // The flow of a game: starting, moving between locks, finishing.
 import { stageThree, tickThree } from './chapter3.js';
 import { stageFour, tickFour } from './chapter4.js';
+import { stageFive } from './chapter5.js';
+import { allDone } from './certificate.js';
 import { critters } from './chapter3-scenes.js';
 import { confetti, music } from './effects.js';
 import { S, LAST, LIMIT } from './state.js';
@@ -56,7 +58,8 @@ export function act(label, r = 'k') {
   S.actR = r;
 }
 export const spare = () => (S.left ? ` with ${clock(S.left)} to spare` : ' in your own good time');
-export const lockNo = (n) => (n > 30 ? n - 30 : n > 20 ? n - 20 : n > 10 ? n - 10 : [0, 1, 2, 3, 3, 4, 5][n]);
+export const lockNo = (n) =>
+  n > 40 ? n - 40 : n > 30 ? n - 30 : n > 20 ? n - 20 : n > 10 ? n - 10 : [0, 1, 2, 3, 3, 4, 5][n];
 export function setStage(n) {
   S.stuck = 0;
   S.stage = n;
@@ -201,7 +204,8 @@ export function setStage(n) {
       'The great clock is fast asleep. You set it. You turned the rings, so you know where things ended up.',
     );
   }
-  if (n > 30) stageFour(n);
+  if (n > 40) stageFive(n);
+  else if (n > 30) stageFour(n);
   else if (n > 20) stageThree(n);
   refresh();
 }
@@ -231,7 +235,7 @@ export function begin() {
   S.warned = false;
   for (const i of ['start', 'end']) $(i).hidden = true;
   $('hud').hidden = $('tools').hidden = false;
-  setStage({ 1: 1, 2: 11, 3: 21, 4: 31 }[S.ch]);
+  setStage({ 1: 1, 2: 11, 3: 21, 4: 31, 5: 41 }[S.ch]);
   if (S.duo) share();
   if (!S.duo) {
     const v = S.resume && S.saves[S.ch];
@@ -269,7 +273,7 @@ export function finish() {
   say('');
   const nm = S.G.name[0] + S.G.name.slice(1).toLowerCase(),
     found = critters().filter((d) => d.found).length,
-    pet = S.ch === 4 ? 'frog' : 'duck',
+    pet = { 4: 'frog', 5: 'ladybug' }[S.ch] || 'duck',
     hidden =
       found === 3
         ? `You even found all three secret ${pet}s!`
@@ -281,14 +285,17 @@ export function finish() {
     2: 'Time starts again',
     3: 'The numbers are home',
     4: 'The garden is awake',
+    5: 'The Grand Invention flies',
   }[S.ch];
   $('endText').textContent = {
     1: `${nm} hops into your room, dusts off some cake crumbs and gives you a big wave. You did it${spare()}!`,
     2: `The great clock yawns, stretches and starts to tick. You did it${spare()}! And listen, someone is knocking politely on the portal.`,
     3: `Seven, Four and Two ${S.G.took === 'garden' ? 'crossed the garden' : 'floated home by balloon'}, and the clock shows the right time again. You did it${spare()}! And look, the garden gate is starting to glow. ${hidden}`,
     4: `Every flower opens at once, and the firefly does a happy loop. You did it${spare()}! ${hidden}`,
+    5: `It’s a flying tea party! Everyone climbs aboard, and there’s a seat saved for you. You did it${spare()}! ${hidden}${allDone() ? '' : ' Finish every chapter to earn a certificate.'}`,
   }[S.ch];
   $('next').hidden = S.ch === LAST;
+  $('cert').hidden = !allDone();
   $('next').textContent = `Continue to Chapter ${S.ch + 1}`;
   $('end').hidden = false;
   $(S.ch < LAST ? 'next' : 'again').focus({ preventScroll: true });
@@ -364,7 +371,7 @@ export function frame(t) {
       }
     }
   }
-  if (S.phase === 'end' && [6, 15, 25, 35].includes(S.stage)) S.opened = Math.min(1, S.opened + dt * 0.8);
+  if (S.phase === 'end' && [6, 15, 25, 35, 45].includes(S.stage)) S.opened = Math.min(1, S.opened + dt * 0.8);
   draw(t);
   requestAnimationFrame(frame);
 }

@@ -105,9 +105,11 @@ export function targets() {
   return list;
 }
 // Three small friends hide in each of the later chapters, one per lock
-export const critters = () => (S.ch === 4 ? S.G.frogs : S.G.ducks);
+const FIRST = { 4: 31, 5: 41 };
+export const critters = () => ({ 4: S.G.frogs, 5: S.G.bugs })[S.ch] || S.G.ducks;
+export const critterNo = () => S.stage - (FIRST[S.ch] || 21);
 export function critter() {
-  const d = critters()[S.stage - (S.ch === 4 ? 31 : 21)];
+  const d = critters()[critterNo()];
   if (S.phase !== 'play' || !d || d.found) return null;
   const at = [Math.cos(d.a) * 0.95, Math.sin(d.a) * 0.95, d.z];
   if (dot(at, S.pose.b) < 0.35) return null; // only shows from its own side of the room
@@ -236,7 +238,7 @@ function drawDoors() {
     else butterfly(x, y - F * 0.05, F * 0.055, '#fff0c8', 0);
   }
 }
-function balloon(x, y, u, c) {
+export function balloon(x, y, u, c) {
   g.strokeStyle = DARK;
   g.lineWidth = 1.5;
   for (const s of [-1, 1]) {
