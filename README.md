@@ -1,1 +1,41 @@
-# vanishing-inventor
+# The Vanishing Inventor
+
+A cozy augmented reality escape room for ages 9 to 12, played in a phone's browser. Puzzles float over the camera view, and each answer is a clue to the next.
+
+- **Chapter 1:** help the inventor get home
+- **Chapter 2:** wake up the clocks
+- **Explorer** level has free hints. **Expert** is trickier.
+
+## Play
+
+Open the site in Chrome on an Android phone, choose **Play in my room**, and allow the camera. **Play by swiping** works on any device without a camera.
+
+Clear the floor first and play with a grown-up nearby.
+
+## Privacy
+
+No accounts, ads, analytics or outside services. The camera picture is only shown on screen. It is never saved or sent. The game remembers the chosen chapter and level until the tab is closed.
+
+## Install it like an app
+
+In Chrome on Android, open the menu, tap **Add to Home screen**, then **Install**. It then works offline.
+
+## Tests and publishing
+
+Every change to `main` runs the tests in GitHub Actions. The site updates only if they all pass.
+
+```
+npm install
+npx playwright install chromium
+npm test        # puzzle rules, then full playthroughs
+npm start       # play at http://localhost:8080
+```
+
+## Files
+
+- `index.html`: the page, drawing and controls
+- `puzzles.js`: the puzzle rules
+- `tests/`: rule checks and full playthroughs
+- `sw.js`: offline play
+- `manifest.webmanifest` and icons: lets people add the game to their Home Screen
+- `fonts/`: Limelight and Josefin Sans, both under the SIL Open Font License
