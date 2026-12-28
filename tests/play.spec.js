@@ -183,6 +183,7 @@ test('a damaged save never stops the game from opening', async ({ page }) => {
     await page.click('#swipe');
     await lock(page, 1);
     await page.click('#book');
-    await page.click('#leave'); // back at the menu, nothing saves over the next damaged one
+    await page.click('#leave');
+    await expect(page.locator('#cont')).toBeVisible(); // the menu has finished saving
   }
 });
